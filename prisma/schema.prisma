@@ -1,0 +1,38 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// Chat room for real-time feature (Chibi-chat integration)
+model Room {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  code      String   @unique // human shareable room id (5 digits)
+  vibe      String?  // emoji / category
+  createdAt DateTime @default(now())
+  messages  ChatMessage[]
+}
+
+// Persistent chat messages inside a room
+model ChatMessage {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  roomId     String   @db.ObjectId
+  room       Room     @relation(fields: [roomId], references: [id])
+  userId     String
+  userName   String
+  userAvatar String?
+  body       String
+  type       String   @default("text") // text|file|voice|image
+  reactions  Json?    // {emoji: [userId]}
+  replyToId  String?  @db.ObjectId
+  createdAt  DateTime @default(now())
+  editedAt   DateTime? 
+  attachments Json?   // array of file metadata
+  threadId   String?  @db.ObjectId
+  
+  @@index([roomId])
+  @@map("chat_messages")
+}

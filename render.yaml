@@ -1,0 +1,18 @@
+version: 2
+
+services:
+  - type: web
+    name: chat-websocket-server
+    env: node
+    buildCommand: bun install --frozen-lockfile
+    startCommand: bun run server.ws.ts
+    plan: free
+    autoDeploy: false
+    envVars:
+      - key: WS_PORT
+        value: 10000
+      - key: NODE_ENV
+        value: production
+      - key: PERSIST_CHAT
+        value: false
+    healthCheckPath: /health

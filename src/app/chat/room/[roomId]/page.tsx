@@ -1,0 +1,763 @@
+"use client";
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
+import MessageBubble from '@/components/chat/MessageBubble';
+import RoomJoinPrompt from '@/components/chat/RoomJoinPrompt';
+import { Message, RoomUser, WebSocketMessage } from '@/lib/chat/types';
+import { vibeThemes, hexToRgba } from '@/lib/chat/theme';
+import { Paperclip, Share2, ArrowLeft, Mic, MicOff } from 'lucide-react';
+import { getUserSession, clearUserSession } from '@/lib/session';
+import React from 'react';
+
+export default function RoomPage({ params }: { params: Promise<{ roomId: string }> }) {
+  const { roomId } = React.use(params);
+  const router = useRouter();
+  
+  const [socket, setSocket] = useState<WebSocket | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [users, setUsers] = useState<RoomUser[]>([]);
+  const [roster, setRoster] = useState<{id: string; name: string; avatar?: string; online: boolean}[]>([]);
+  const [currentRoomVibe, setCurrentRoomVibe] = useState<string>('💬');
+  const [soundEnabled] = useState<boolean>(true);
+  const [notificationsEnabled] = useState<boolean>(true);
+  const [currentUserId, setCurrentUserId] = useState('');
+  const [text, setText] = useState('');
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const [recording, setRecording] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const [dragOver, setDragOver] = useState(false);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  
+  const userSession = getUserSession();
+  
+  // Set up vibe from session when available
+  React.useEffect(() => {
+    if (userSession?.vibe) {
+      setCurrentRoomVibe(userSession.vibe);
+    }
+  }, [userSession?.vibe]);
+
+  // Auto-scroll to bottom when messages change
+  useEffect(() => { 
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); 
+  }, [messages]);
+  
+  // Clear session when tab/window is closed
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      clearUserSession();
+    };
+    
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, []);
+  
+  // Main WebSocket connection useEffect
+  useEffect(() => {
+    let cancelled = false;
+    let ws: WebSocket | null = null;
+    
+    async function init() {
+      try {
+        // Load persisted messages first (only once, not in polling)
+        const res = await fetch(`/api/chat/messages?roomCode=${roomId}&limit=100`);
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) {
+            const initial: Message[] = (data.messages || []).map((m: any) => ({ 
+              id: m.id, 
+              userId: m.userId, 
+              name: m.userName || m.name, 
+              message: m.body || m.message, 
+              timestamp: new Date(m.createdAt || m.timestamp), 
+              reactions: m.reactions || {}, 
+              userAvatar: m.userAvatar 
+            }));
+            const uniqueMessages = initial.filter((msg, index, arr) => 
+              arr.findIndex(m => m.id === msg.id) === index
+            );
+            setMessages(uniqueMessages);
+          }
+        }
+      } catch (e) { 
+        console.error('Failed to fetch initial messages:', e);
+      }
+      
+      if (cancelled) return;
+      
+      // Only connect to WebSocket if we have a valid session
+      const session = getUserSession();
+      if (!session) {
+        console.log('No session found, skipping WebSocket connection');
+        return;
+      }
+      
+      const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:5051';
+      console.log("🔌 Connecting to WebSocket:", wsUrl);
+      
+      try {
+        ws = new WebSocket(wsUrl);
+        
+        ws.onopen = () => {
+          console.log("✅ WebSocket connected successfully");
+          if (ws && session) {
+            console.log("📤 Sending join message:", { roomId, name: session.name, avatar: session.avatar, roomVibe: session.vibe });
+            ws.send(JSON.stringify({ type: 'join', payload: { roomId, name: session.name, avatar: session.avatar, roomVibe: session.vibe } }));
+            
+            // Show welcome message
+            toast.success(`Welcome to room ${roomId}! 🎉`, { 
+              icon: session.vibe || '💬',
+              duration: 3000 
+            });
+          }
+        };
+        
+        ws.onerror = (error) => {
+          console.error("❌ WebSocket error:", error);
+        };
+        
+        ws.onclose = (event) => {
+          console.log('🔌 WebSocket connection closed:', event.code, event.reason);
+          setSocket(null);
+        };
+        
+        ws.onmessage = (ev: MessageEvent) => {
+          try {
+            const data: WebSocketMessage = JSON.parse(ev.data as string);
+            console.log("📨 Received WebSocket message:", data.type);
+            
+            switch (data.type) {
+              case 'roomData':
+                const roomMessages = (data.payload.messages as any[]).map(msg => ({ 
+                  ...msg, 
+                  timestamp: new Date(msg.timestamp),
+                  roomId: roomId
+                })) as any;
+                
+                setMessages(prev => {
+                  const combined = [...prev, ...roomMessages];
+                  const uniqueMessages = combined.filter((msg, index, arr) => 
+                    arr.findIndex(m => m.id === msg.id) === index
+                  );
+                  return uniqueMessages;
+                });
+                
+                setUsers(data.payload.users as RoomUser[]);
+                setCurrentUserId(data.payload.yourUserId as string);
+                if (data.payload.roomVibe) {
+                  setCurrentRoomVibe(data.payload.roomVibe as string);
+                }
+                setRoster((data.payload.users as any[]).map(u => ({ id: u.id, name: u.name, avatar: u.avatar, online: true })));
+                break;
+                
+              case 'chat': {
+                const newMessage: any = { 
+                  ...data.payload, 
+                  timestamp: new Date(data.payload.timestamp || new Date()),
+                  roomId: roomId
+                };
+                console.log("📨 Adding new message to UI:", newMessage);
+                setMessages(prev => {
+                  const messageExists = prev.some(msg => 
+                    msg.id === newMessage.id || 
+                    (msg.message === newMessage.message && 
+                     msg.userId === newMessage.userId && 
+                     Math.abs(new Date(msg.timestamp).getTime() - new Date(newMessage.timestamp).getTime()) < 1000)
+                  );
+                  
+                  if (messageExists) {
+                    return prev;
+                  }
+                  
+                  return [...prev, newMessage] as any;
+                });
+                
+                // Show notification for new messages from others (no sound for messages)
+                if (notificationsEnabled && data.payload.userId !== currentUserId) {
+                  showMessageNotification(data.payload.name, data.payload.message, roomId);
+                }
+                break; 
+              }
+              
+              case 'userJoined':
+                setUsers(data.payload.users as RoomUser[]);
+                if (data.payload.roomVibe && data.payload.roomVibe !== currentRoomVibe) {
+                  setCurrentRoomVibe(data.payload.roomVibe as string);
+                }
+                toast.success(`${data.payload.user.name} joined the room`, { icon: '👋' });
+                
+                if (soundEnabled) playJoinSound();
+                if (notificationsEnabled) {
+                  showUserJoinedNotification(data.payload.user.name, roomId);
+                }
+                
+                const joinedUser = data.payload.user;
+                setRoster(prev => {
+                  const idx = prev.findIndex(x => x.id === joinedUser.id);
+                  const copy = [...prev];
+                  if (idx > -1) {
+                    copy[idx] = { ...copy[idx], name: joinedUser.name || copy[idx].name, online: true };
+                  } else {
+                    copy.push({ id: joinedUser.id, name: joinedUser.name || 'User', avatar: joinedUser.avatar, online: true });
+                  }
+                  return copy;
+                });
+                break;
+                
+              case 'userLeft':
+                setUsers(data.payload.users as RoomUser[]);
+                toast.info(`${data.payload.user.name} left the room`, { icon: '👋' });
+                
+                if (soundEnabled) playLeaveSound();
+                if (notificationsEnabled) {
+                  showUserLeftNotification(data.payload.user.name, roomId);
+                }
+                
+                const leftUser = data.payload.user;
+                setRoster(prev => prev.map(x => x.id === leftUser.id ? { ...x, online: false } : x));
+                break;
+                
+              case 'userTyping':
+                setUsers(prev => prev.map(user => 
+                  user.id === data.payload.userId 
+                    ? { ...user, isTyping: data.payload.isTyping } 
+                    : user
+                ));
+                break;
+                
+              case 'reactionUpdate':
+                setMessages(prev => prev.map(msg => 
+                  msg.id === data.payload.messageId 
+                    ? { ...msg, reactions: data.payload.reactions } 
+                    : msg
+                ) as any);
+                break;
+                
+              case 'reaction':
+                if (data.payload.messageId && data.payload.emoji) {
+                  setMessages(prev => prev.map(msg => {
+                    if (msg.id === data.payload.messageId) {
+                      const reactions = { ...msg.reactions };
+                      const emoji = data.payload.emoji;
+                      const userId = data.payload.userId;
+                      
+                      if (!reactions[emoji]) {
+                        reactions[emoji] = [];
+                      }
+                      
+                      // Toggle reaction
+                      if (reactions[emoji].includes(userId)) {
+                        reactions[emoji] = reactions[emoji].filter(id => id !== userId);
+                        if (reactions[emoji].length === 0) {
+                          delete reactions[emoji];
+                        }
+                      } else {
+                        reactions[emoji].push(userId);
+                      }
+                      
+                      return { ...msg, reactions };
+                    }
+                    return msg;
+                  }) as any);
+                }
+                break;
+                
+              case 'messageUpdated':
+                setMessages(prev => prev.map(msg => 
+                  msg.id === data.payload.id 
+                    ? { 
+                        ...data.payload, 
+                        timestamp: new Date(data.payload.timestamp),
+                        editedAt: data.payload.editedAt ? new Date(data.payload.editedAt) : undefined,
+                        roomId: roomId 
+                      } 
+                    : msg
+                ) as any);
+                break;
+                
+              case 'messageDeleted':
+                setMessages(prev => prev.filter(msg => msg.id !== data.payload.messageId) as any);
+                break;
+            }
+          } catch (e) { 
+            console.error('WebSocket message error:', e); 
+          }
+        };
+        
+        setSocket(ws);
+      } catch (error) {
+        console.error('❌ Failed to create WebSocket connection:', error);
+        toast.error('Failed to connect to chat server');
+      }
+    }
+    
+    init();
+    
+    return () => { 
+      cancelled = true; 
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        try { 
+          ws.close(); 
+        } catch (e) {
+          console.log("Error closing WebSocket:", e);
+        }
+      }
+      setSocket(null);
+    };
+  }, [roomId]);
+  
+  // Show rejoin interface if no valid session for this room
+  if (!userSession || userSession.roomId !== roomId) {
+    return <RoomJoinPrompt roomId={roomId} onJoinSuccess={() => window.location.reload()} />;
+  }
+  
+  const { name, avatar } = userSession;
+
+  // Sound utility functions - Nostalgic chat room vibes
+  function playJoinSound() {
+    try {
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const oscillator1 = audioContext.createOscillator();
+      const oscillator2 = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      // Create a classic "ding dong" doorbell sound for joins
+      oscillator1.connect(gainNode);
+      oscillator2.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      // First note (higher)
+      oscillator1.frequency.setValueAtTime(800, audioContext.currentTime);
+      oscillator1.start(audioContext.currentTime);
+      oscillator1.stop(audioContext.currentTime + 0.2);
+      
+      // Second note (lower) - classic doorbell interval
+      oscillator2.frequency.setValueAtTime(600, audioContext.currentTime + 0.15);
+      oscillator2.start(audioContext.currentTime + 0.15);
+      oscillator2.stop(audioContext.currentTime + 0.4);
+      
+      // Nostalgic bell-like envelope
+      gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+      gainNode.gain.linearRampToValueAtTime(0.15, audioContext.currentTime + 0.02);
+      gainNode.gain.exponentialRampToValueAtTime(0.05, audioContext.currentTime + 0.2);
+      gainNode.gain.linearRampToValueAtTime(0.12, audioContext.currentTime + 0.17);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.5);
+      
+    } catch (e) {
+      console.log('Could not play join sound:', e);
+    }
+  }
+
+  function playLeaveSound() {
+    try {
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      // Classic "goodbye" sound - descending nostalgic tone like old Windows logout
+      oscillator.frequency.setValueAtTime(600, audioContext.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.3);
+      oscillator.frequency.exponentialRampToValueAtTime(300, audioContext.currentTime + 0.6);
+      
+      // Nostalgic fade-out envelope
+      gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+      gainNode.gain.linearRampToValueAtTime(0.12, audioContext.currentTime + 0.05);
+      gainNode.gain.exponentialRampToValueAtTime(0.08, audioContext.currentTime + 0.3);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.8);
+      
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.8);
+      
+    } catch (e) {
+      console.log('Could not play leave sound:', e);
+    }
+  }
+
+  // Notification utility functions
+  function showMessageNotification(senderName: string, message: string, rId: string) {
+    if (typeof window === 'undefined') return;
+    if (Notification && Notification.permission === 'granted') {
+      new Notification(`${senderName} in room ${rId}`, { body: message });
+    }
+  }
+
+  function showUserJoinedNotification(userName: string, rId: string) {
+    if (Notification && Notification.permission === 'granted') {
+      new Notification(`${userName} joined`, { body: `Room ${rId}` });
+    }
+  }
+
+  function showUserLeftNotification(userName: string, rId: string) {
+    if (Notification && Notification.permission === 'granted') {
+      new Notification(`${userName} left`, { body: `Room ${rId}` });
+    }
+  }
+
+  // File upload functionality
+  async function uploadFile(file: File) {
+    if (!socket) return;
+    
+    const form = new FormData();
+    form.append('roomCode', roomId);
+    form.append('userId', currentUserId || 'anon');
+    form.append('userName', name);
+    form.append('userAvatar', avatar);
+    form.append('file', file);
+    
+    try {
+      const res = await fetch('/api/chat/upload', { method: 'POST', body: form });
+      if (res.ok) {
+        const data = await res.json();
+        const attachment = data.attachment || (data.message?.attachments?.[0]);
+        if (attachment) {
+          socket.send(JSON.stringify({ type: 'file', payload: { attachment } }));
+        }
+      } else {
+        toast.error('Failed to upload file');
+      }
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error('Failed to upload file');
+    }
+  }
+
+  async function onPickFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    for (const f of files) {
+      await uploadFile(f);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
+  // Voice recording functionality
+  async function startVoice() {
+    if (recording) return;
+    
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      recordedChunksRef.current = [];
+      
+      rec.ondataavailable = (e) => {
+        if (e.data.size > 0) recordedChunksRef.current.push(e.data);
+      };
+      
+      rec.onstop = async () => {
+        const blob = new Blob(recordedChunksRef.current, { type: 'audio/webm' });
+        const file = new File([blob], `voice-${Date.now()}.webm`, { type: 'audio/webm' });
+        await uploadFile(file);
+        stream.getTracks().forEach(t => t.stop());
+      };
+      
+      mediaRecorderRef.current = rec;
+      rec.start();
+      setRecording(true);
+      toast.success('Recording started...', { icon: '🎤' });
+    } catch (error) {
+      console.error('Failed to start recording:', error);
+      toast.error('Failed to start recording. Please check microphone permissions.');
+    }
+  }
+
+  function stopVoice() {
+    if (mediaRecorderRef.current && recording) {
+      mediaRecorderRef.current.stop();
+      setRecording(false);
+      toast.success('Voice message sent!', { icon: '✅' });
+    }
+  }
+
+  // Drag and drop functionality
+  function onDragOver(e: React.DragEvent) {
+    e.preventDefault();
+    setDragOver(true);
+  }
+
+  function onDragLeave(e: React.DragEvent) {
+    e.preventDefault();
+    setDragOver(false);
+  }
+
+  async function onDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragOver(false);
+    
+    const dt = e.dataTransfer;
+    if (dt.files && dt.files.length > 0) {
+      for (const f of Array.from(dt.files)) {
+        await uploadFile(f);
+      }
+      return;
+    }
+    
+    const droppedText = dt.getData('text') || dt.getData('text/plain') || '';
+    if (droppedText.trim() && socket) {
+      socket.send(JSON.stringify({ 
+        type: 'chat', 
+        payload: { message: droppedText.trim(), name } 
+      }));
+    }
+  }
+
+  // Utility functions for enhanced features
+  function handleReaction(messageId: string, emoji: string) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ 
+      type: 'reaction', 
+      payload: { messageId, emoji, userId: currentUserId, name } 
+    }));
+  }
+
+  function handleReply(message: Message) {
+    setReplyingTo(message);
+    const textarea = document.querySelector('textarea[placeholder*="message"]') as HTMLTextAreaElement;
+    if (textarea) textarea.focus();
+  }
+
+  function cancelReply() {
+    setReplyingTo(null);
+  }
+
+  async function send() {
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      console.log("❌ Send failed - WebSocket not ready. State:", socket?.readyState);
+      toast.error("Connection not ready. Please wait a moment and try again.");
+      return;
+    }
+    
+    if (!text.trim()) {
+      console.log("❌ Send failed: empty message");
+      return;
+    }
+    
+    const messagePayload: any = { 
+      message: text.trim(), 
+      name 
+    };
+    
+    if (replyingTo) {
+      messagePayload.replyTo = {
+        messageId: replyingTo.id,
+        message: replyingTo.message,
+        name: replyingTo.name
+      };
+    }
+    
+    try {
+      console.log("📤 Sending message:", messagePayload);
+      socket.send(JSON.stringify({ type: 'chat', payload: messagePayload }));
+      setText('');
+      setReplyingTo(null);
+    } catch (error) {
+      console.error("❌ Failed to send message:", error);
+      toast.error("Failed to send message. Please try again.");
+    }
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      send();
+    }
+    if (e.key === 'Escape' && replyingTo) {
+      cancelReply();
+    }
+  }
+
+  const theme = vibeThemes[currentRoomVibe] || vibeThemes['💬'];
+
+  return (
+    <div className={`flex h-screen bg-background vibe-container ${theme.gradientClass}`}>
+      <div 
+        aria-hidden
+        className={`absolute inset-0 -z-10 bg-no-repeat bg-[length:42%] bg-[right_-80px_bottom_-80px] opacity-20 wallpaper-fade-in vibe-wallpaper ${theme.backgroundAnimation || theme.animationClass || ''}`}
+        style={{ backgroundImage: theme.wallpaper }} 
+      />
+      
+      <aside className="w-80 flex flex-col border-r bg-card/80 backdrop-blur-sm glass-card">
+        <div className="border-b p-4" style={{ borderColor: `${theme.accent}20` }}>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-3">
+              <span className="text-3xl">{currentRoomVibe}</span>
+              <h2 className="text-xl font-bold">Room {roomId.slice(0, 8)}</h2>
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">Connected via WebSocket</p>
+        </div>
+        
+        {/* Roster section */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-2">
+          <div className="text-sm font-medium text-muted-foreground mb-3">Room Members ({roster.length})</div>
+          {roster
+            .slice()
+            .sort((a, b) => Number(b.online) - Number(a.online))
+            .map(m => (
+              <div 
+                key={m.id} 
+                className="flex items-center gap-3 p-2 rounded-xl transition-all hover:bg-accent/10"
+              >
+                <span className={`inline-block size-2 rounded-full ${m.online ? 'bg-green-500' : 'bg-red-500'}`} />
+                <span className="text-xl">{m.avatar || '😊'}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium truncate">{m.name}</div>
+                  <div className="text-xs text-muted-foreground">{m.online ? 'Online' : 'Offline'}</div>
+                </div>
+              </div>
+            ))}
+        </div>
+      </aside>
+
+      <div className="flex-1 flex flex-col">
+        <header className="p-3 border-b flex items-center gap-3 backdrop-blur-sm glass-card sticky top-0 z-10"
+                style={{ backgroundColor: `${theme.accent}10`, borderColor: `${theme.accent}20` }}>
+          <div className="rounded-full bg-green-500/80 size-8 flex items-center justify-center text-white">{avatar}</div>
+          <div>
+            <div className="font-semibold tracking-tight">{name}</div>
+            <div className="text-[11px] text-muted-foreground">Room {roomId} · {socket ? 'connected' : 'disconnected'}</div>
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              onClick={async () => {
+                try {
+                  const roomUrl = `${window.location.origin}/chat/create?join=${roomId}`;
+                  await navigator.clipboard.writeText(roomUrl);
+                  toast.success('Room link copied to clipboard!', { icon: '🔗' });
+                } catch (error) {
+                  toast.error('Failed to copy room link', { icon: '❌' });
+                  console.error('Failed to copy to clipboard:', error);
+                }
+              }}
+              className="text-s px-3 py-1.5 rounded-full bg-accent/20 hover:bg-accent/30 text-accent-foreground transition-colors flex items-center gap-1"
+              title="Share room link"
+            >
+              <Share2 className="h-4 w-4" />
+              Share Room
+            </button>
+            <button
+              onClick={() => router.push('/')}
+              className="text-s px-3 py-1.5 rounded-full bg-red-500/20 hover:bg-red-500/30 text-red-600 dark:text-red-400 transition-colors flex items-center gap-1"
+              title="Leave room"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Leave Room
+            </button>
+          </div>
+        </header>
+
+        <main 
+          className={`flex-1 overflow-y-auto p-3 space-y-2 bg-gradient-to-b from-background to-background/60 chat-scroll ${dragOver ? "ring-2 ring-green-500/70" : ""}`}
+          onDragOver={onDragOver}
+          onDragLeave={onDragLeave}
+          onDrop={onDrop}
+        >
+          {messages.length === 0 && (
+            <div className="text-center text-muted-foreground py-8">
+              <div className="text-6xl mb-4">{currentRoomVibe}</div>
+              <div className="text-xl font-semibold mb-2">Welcome to Room {roomId}!</div>
+              <p className="text-lg mb-4">No messages yet. Be the first to break the ice! 🚀</p>
+              <div className="text-sm opacity-75 space-y-1">
+                <p>💬 Type a message below</p>
+                <p>📎 Drag & drop files to share</p>
+                <p>🎤 Hold voice button to record</p>
+                <p>😊 React to messages with emojis</p>
+              </div>
+            </div>
+          )}
+          {messages.map((m: Message) => (
+            <div key={m.id} className="message-container">
+              <MessageBubble 
+                message={m} 
+                isOwn={m.userId === currentUserId}
+                onReact={handleReaction}
+                onReply={handleReply}
+              />
+            </div>
+          ))}
+          <div ref={bottomRef} />
+        </main>
+        
+        <div className="p-3 border-t backdrop-blur-sm glass-card" style={{ backgroundColor: `${theme.accent}10`, borderColor: `${theme.accent}20` }}>
+          {/* Reply preview */}
+          {replyingTo && (
+            <div className="mb-3 p-3 bg-background/60 rounded-lg border-l-4 border-accent reply-preview">
+              <div className="flex items-start justify-between">
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-medium text-muted-foreground mb-1">
+                    Replying to {replyingTo.name}
+                  </div>
+                  <div className="text-sm truncate">{replyingTo.message}</div>
+                </div>
+                <button
+                  onClick={cancelReply}
+                  className="ml-2 p-1 hover:bg-background/40 rounded-full transition-colors"
+                  title="Cancel reply"
+                >
+                  ❌
+                </button>
+              </div>
+            </div>
+          )}
+          
+          <div className="flex items-end gap-2">
+            <div className="flex-1 rounded-2xl border bg-background/90 backdrop-blur px-3 py-2" style={{ borderColor: `${theme.accent}30` }}>
+              <textarea
+                value={text}
+                onChange={e => setText(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={replyingTo ? `Reply to ${replyingTo.name}...` : "Type a message..."}
+                rows={1}
+                className="w-full resize-none px-3 py-2 leading-6 max-h-44 focus:ring-0"
+              />
+            </div>
+            
+            {/* File attachment button */}
+            <button
+              type="button"
+              aria-label="Attach file"
+              title="Attach file"
+              onClick={() => fileInputRef.current?.click()}
+              className="rounded-full p-3 bg-accent/20 hover:bg-accent/30 transition-colors"
+            >
+              <Paperclip className="h-6 w-6" />
+            </button>
+            
+            {/* Voice message button */}
+            <button
+              type="button"
+              aria-label={recording ? "Stop recording" : "Voice note"}
+              title={recording ? "Stop recording" : "Voice note"}
+              onClick={recording ? stopVoice : startVoice}
+              className={`rounded-full p-3 text-white transition-all ${
+                recording 
+                  ? "bg-red-500 hover:bg-red-600 animate-pulse" 
+                  : "hover:opacity-80"
+              }`}
+              style={!recording ? { backgroundColor: theme.accent } : undefined}
+            >
+              {recording ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
+            </button>
+            
+            {/* Hidden file input */}
+            <input
+              ref={fileInputRef}
+              onChange={onPickFile}
+              type="file"
+              multiple
+              hidden
+              accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
