@@ -136,6 +136,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [recording, setRecording] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [showMobileUserList, setShowMobileUserList] = useState(false);
   const [isCurrentUserTyping, setIsCurrentUserTyping] = useState(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -986,6 +987,70 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         </div>
       </aside>
 
+      {/* Mobile User List Overlay */}
+      {showMobileUserList && (
+        <div className="md:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-background rounded-xl border shadow-xl w-full max-w-sm max-h-[70vh] overflow-hidden">
+            <div className="p-4 border-b flex items-center justify-between">
+              <h3 className="font-semibold">Room Members ({roster.length})</h3>
+              <button
+                onClick={() => setShowMobileUserList(false)}
+                className="text-xl hover:bg-accent/20 rounded-full p-1"
+                title="Close"
+              >
+                ×
+              </button>
+            </div>
+            <div className="overflow-y-auto max-h-96 p-4 space-y-3">
+              {roster
+                .slice()
+                .sort((a, b) => {
+                  // Sort by activity: typing/recording > online > offline
+                  if (a.isTyping || a.isRecording) return -1;
+                  if (b.isTyping || b.isRecording) return 1;
+                  return Number(b.online) - Number(a.online);
+                })
+                .map(m => (
+                  <div 
+                    key={m.id} 
+                    className="flex items-center gap-3 p-3 rounded-xl bg-accent/5 hover:bg-accent/10 transition-all"
+                  >
+                    {/* Activity indicator with animation */}
+                    <div className="relative flex-shrink-0">
+                      <span className={`inline-block size-3 rounded-full ${
+                        m.isTyping ? 'bg-blue-500 animate-pulse' :
+                        m.isRecording ? 'bg-red-500 animate-pulse' :
+                        m.online ? 'bg-green-500' : 'bg-gray-400'
+                      }`} />
+                      {/* Activity icon overlay */}
+                      {m.isTyping && (
+                        <span className="absolute -top-1 -right-1 text-[10px]">✏️</span>
+                      )}
+                      {m.isRecording && (
+                        <span className="absolute -top-1 -right-1 text-[10px]">🎤</span>
+                      )}
+                    </div>
+                    
+                    <span className="text-2xl">{m.avatar || '😊'}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium truncate">{m.name}</div>
+                      <div className={`text-sm transition-colors ${
+                        m.isTyping ? 'text-blue-600 dark:text-blue-400 animate-pulse' :
+                        m.isRecording ? 'text-red-600 dark:text-red-400 animate-pulse' :
+                        'text-muted-foreground'
+                      }`}>
+                        {m.isTyping ? 'Typing...' :
+                         m.isRecording ? 'Recording voice...' :
+                         m.lastActivity || (m.online ? 'Online' : 'Offline')}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex-1 flex flex-col min-w-0">
         <header className="p-3 md:p-4 border-b flex items-center gap-2 md:gap-3 backdrop-blur-sm glass-card sticky top-0 z-10"
                 style={{ backgroundColor: `${theme.accent}10`, borderColor: `${theme.accent}20` }}>
@@ -994,6 +1059,34 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             <div className="font-semibold tracking-tight truncate text-sm md:text-base">{name}</div>
             <div className="text-[10px] md:text-[11px] text-muted-foreground">Room {roomId} · {socket ? 'connected' : 'disconnected'}</div>
           </div>
+          
+          {/* Mobile user indicators - show active users inline */}
+          <div className="md:hidden flex items-center gap-1 max-w-[40%] overflow-hidden">
+            {roster
+              .filter(u => u.isTyping || u.isRecording)
+              .slice(0, 3) // Show max 3 active users
+              .map(u => (
+                <div key={u.id} className="flex items-center gap-1 bg-black/10 dark:bg-white/10 rounded-full px-2 py-1">
+                  <span className={`inline-block size-1.5 rounded-full ${
+                    u.isTyping ? 'bg-blue-500 animate-pulse' : 'bg-red-500 animate-pulse'
+                  }`} />
+                  <span className="text-[8px]">
+                    {u.isTyping ? '✏️' : '🎤'}
+                  </span>
+                  <span className="text-[10px] font-medium truncate max-w-[4rem]">{u.name}</span>
+                </div>
+              ))
+            }
+            {/* Button to show all users on mobile */}
+            <button
+              onClick={() => setShowMobileUserList(true)}
+              className="bg-black/10 dark:bg-white/10 rounded-full px-2 py-1 text-[10px] font-medium"
+              title="View all users"
+            >
+              {roster.length} 👥
+            </button>
+          </div>
+          
           <div className="flex items-center gap-1 md:gap-2">
             {/* Share button - hidden on small mobile, shown on larger screens */}
             <button
