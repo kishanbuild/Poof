@@ -11,7 +11,7 @@
   "rewrites": [
     {
       "source": "/ws/(.*)",
-      "destination": "https://viberoom-websocket-server.onrender.com/$1"
+      "destination": "https://viberoom-k1j7.onrender.com/$1"
     }
   ],
   "headers": [
@@ -30,6 +30,6 @@
     }
   ],
   "env": {
-    "NEXT_PUBLIC_WS_URL": "wss://viberoom-websocket-server.onrender.com"
+    "NEXT_PUBLIC_WS_URL": "wss://viberoom-k1j7.onrender.com"
   }
 }
