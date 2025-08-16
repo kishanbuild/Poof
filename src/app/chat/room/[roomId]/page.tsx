@@ -414,6 +414,37 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                     : user
                 ));
                 break;
+
+              // Handle incoming typing/recording messages from other users
+              case 'typing':
+                console.log(`📨 Received typing indicator from user ${data.payload.userId}: ${data.payload.isTyping ? 'started' : 'stopped'} typing`);
+                if (data.payload.userId !== currentUserId) {
+                  setRoster(prev => prev.map(user => 
+                    user.id === data.payload.userId 
+                      ? { 
+                          ...user, 
+                          isTyping: data.payload.isTyping,
+                          lastActivity: data.payload.isTyping ? 'Typing...' : 'Online'
+                        } 
+                      : user
+                  ));
+                }
+                break;
+
+              case 'recording':
+                console.log(`📨 Received recording indicator from user ${data.payload.userId}: ${data.payload.isRecording ? 'started' : 'stopped'} recording`);
+                if (data.payload.userId !== currentUserId) {
+                  setRoster(prev => prev.map(user => 
+                    user.id === data.payload.userId 
+                      ? { 
+                          ...user, 
+                          isRecording: data.payload.isRecording,
+                          lastActivity: data.payload.isRecording ? 'Voice Recording...' : 'Online'
+                        } 
+                      : user
+                  ));
+                }
+                break;
                 
               case 'reactionUpdate':
                 setMessages(prev => prev.map(msg => 
@@ -675,6 +706,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   function sendRecordingIndicator(isRecording: boolean) {
     if (!socket || socket.readyState !== WebSocket.OPEN) return;
     
+    console.log(`🎤 Sending recording indicator: ${isRecording ? 'started' : 'stopped'} recording`);
+    
     socket.send(JSON.stringify({ 
       type: 'recording', 
       payload: { 
@@ -683,6 +716,17 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         name 
       } 
     }));
+    
+    // Also update local roster immediately for better UX
+    setRoster(prev => prev.map(user => 
+      user.id === currentUserId 
+        ? { 
+            ...user, 
+            isRecording: isRecording,
+            lastActivity: isRecording ? 'Voice Recording...' : 'Online'
+          } 
+        : user
+    ));
   }
 
   // Drag and drop functionality
@@ -756,6 +800,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   function sendTypingIndicator(isTyping: boolean) {
     if (!socket || socket.readyState !== WebSocket.OPEN) return;
     
+    console.log(`🔄 Sending typing indicator: ${isTyping ? 'started' : 'stopped'} typing`);
+    
     socket.send(JSON.stringify({ 
       type: 'typing', 
       payload: { 
@@ -764,6 +810,17 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         name 
       } 
     }));
+    
+    // Also update local roster immediately for better UX
+    setRoster(prev => prev.map(user => 
+      user.id === currentUserId 
+        ? { 
+            ...user, 
+            isTyping: isTyping,
+            lastActivity: isTyping ? 'Typing...' : 'Online'
+          } 
+        : user
+    ));
   }
 
   function handleTypingStart() {
