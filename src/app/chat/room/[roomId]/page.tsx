@@ -6,9 +6,19 @@ import MessageBubble from '@/components/chat/MessageBubble';
 import RoomJoinPrompt from '@/components/chat/RoomJoinPrompt';
 import { Message, RoomUser, WebSocketMessage } from '@/lib/chat/types';
 import { vibeThemes, hexToRgba } from '@/lib/chat/theme';
-import { Paperclip, Share2, ArrowLeft, Mic, MicOff } from 'lucide-react';
+import { Paperclip, Share2, ArrowLeft, Mic, MicOff, Smile } from 'lucide-react';
 import { getUserSession, clearUserSession } from '@/lib/session';
 import React from 'react';
+
+// Emoji categories for the picker
+const EMOJI_CATEGORIES = {
+  'Smileys': ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳'],
+  'Gestures': ['👍', '👎', '👌', '🤌', '🤏', '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', '🖕', '👇', '☝️', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✊', '👊', '🤛', '🤜'],
+  'Hearts': ['❤️', '🧡', '💛', '💚', '💙', '💜', '🤍', '🖤', '🤎', '💔', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟'],
+  'Activities': ['⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🥏', '🎱', '🪀', '🏓', '🏸', '🏒', '🏑', '🥍', '🏏', '🪃', '🥅', '⛳', '🪁', '🏹', '🎣'],
+  'Objects': ['💻', '📱', '⌚', '📷', '📹', '🎥', '📞', '☎️', '📟', '📠', '📺', '📻', '🎙️', '🎚️', '🎛️', '🧭', '⏱️', '⏲️', '⏰', '🕰️', '⌛', '⏳', '📡', '🔋', '🔌', '💡', '🔦', '🕯️'],
+  'Food': ['🍎', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🍅', '🍆', '🥑', '🥦', '🥬', '🥒', '🌶️', '🫑', '🌽', '🥕', '🫒', '🧄', '🧅', '🥔', '🍠']
+};
 
 export default function RoomPage({ params }: { params: Promise<{ roomId: string }> }) {
   const { roomId } = React.use(params);
@@ -25,11 +35,13 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const [text, setText] = useState('');
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [recording, setRecording] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const emojiPickerRef = useRef<HTMLDivElement | null>(null);
   
   const userSession = getUserSession();
   
@@ -44,6 +56,23 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   useEffect(() => { 
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); 
   }, [messages]);
+  
+  // Close emoji picker when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (emojiPickerRef.current && !emojiPickerRef.current.contains(event.target as Node)) {
+        setShowEmojiPicker(false);
+      }
+    }
+    
+    if (showEmojiPicker) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showEmojiPicker]);
   
   // Clear session when tab/window is closed
   useEffect(() => {
@@ -527,6 +556,22 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
     setReplyingTo(null);
   }
 
+  // Emoji picker functionality
+  function insertEmoji(emoji: string) {
+    setText(prev => prev + emoji);
+    setShowEmojiPicker(false);
+    
+    // Focus back to textarea
+    const textarea = document.querySelector('textarea[placeholder*="message"]') as HTMLTextAreaElement;
+    if (textarea) {
+      textarea.focus();
+      // Move cursor to end
+      setTimeout(() => {
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+      }, 10);
+    }
+  }
+
   async function send() {
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       console.log("❌ Send failed - WebSocket not ready. State:", socket?.readyState);
@@ -708,15 +753,61 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           )}
           
           <div className="flex items-end gap-2">
-            <div className="flex-1 rounded-2xl border bg-background/90 backdrop-blur px-3 py-2" style={{ borderColor: `${theme.accent}30` }}>
-              <textarea
-                value={text}
-                onChange={e => setText(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={replyingTo ? `Reply to ${replyingTo.name}...` : "Type a message..."}
-                rows={1}
-                className="w-full resize-none px-3 py-2 leading-6 max-h-44 focus:ring-0"
-              />
+            <div className="flex-1 rounded-2xl border bg-background/90 backdrop-blur px-3 py-2 relative" style={{ borderColor: `${theme.accent}30` }}>
+              <div className="flex items-center">
+                <textarea
+                  value={text}
+                  onChange={e => setText(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={replyingTo ? `Reply to ${replyingTo.name}...` : "Type a message..."}
+                  rows={1}
+                  className="w-full resize-none px-3 py-2 pr-12 leading-6 max-h-44 focus:ring-0"
+                />
+                {/* Emoji button inside input */}
+                <button
+                  type="button"
+                  onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                  className={`absolute right-2 p-2 rounded-full transition-colors hover:bg-accent/10 ${
+                    showEmojiPicker ? 'bg-accent/20' : ''
+                  }`}
+                  title="Add emoji"
+                >
+                  <Smile className="h-5 w-5 text-muted-foreground hover:text-foreground" />
+                </button>
+              </div>
+              
+              {/* Emoji Picker */}
+              {showEmojiPicker && (
+                <div 
+                  ref={emojiPickerRef}
+                  className="absolute bottom-full right-0 mb-2 w-80 max-h-80 bg-background/95 backdrop-blur-md border border-border rounded-lg shadow-lg overflow-hidden z-50"
+                >
+                  <div className="p-2 border-b border-border">
+                    <h3 className="text-sm font-medium text-foreground">Choose an emoji</h3>
+                  </div>
+                  <div className="overflow-y-auto max-h-64 p-2">
+                    {Object.entries(EMOJI_CATEGORIES).map(([category, emojis]) => (
+                      <div key={category} className="mb-3">
+                        <div className="text-xs font-medium text-muted-foreground mb-2 px-1">
+                          {category}
+                        </div>
+                        <div className="grid grid-cols-8 gap-1">
+                          {emojis.map((emoji) => (
+                            <button
+                              key={emoji}
+                              onClick={() => insertEmoji(emoji)}
+                              className="p-2 rounded-md hover:bg-accent/20 transition-colors text-lg hover:scale-110"
+                              title={`Add ${emoji}`}
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
             
             {/* File attachment button */}
