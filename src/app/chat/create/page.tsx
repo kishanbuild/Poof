@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { vibeThemes } from "@/lib/chat/theme";
 import { toast } from "sonner";
@@ -23,7 +23,8 @@ const roomVibes: { emoji: string; label: string }[] = [
   { emoji: "🔥", label: "Hot Topics" }
 ];
 
-export default function CreateRoomPage() {
+// Component that handles search params
+function CreateRoomContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [room, setRoom] = useState("");
@@ -251,5 +252,21 @@ export default function CreateRoomPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// Main component with Suspense boundary
+export default function CreateRoomPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="text-center">
+          <div className="text-4xl mb-4">💬</div>
+          <div className="text-lg">Loading...</div>
+        </div>
+      </div>
+    }>
+      <CreateRoomContent />
+    </Suspense>
   );
 }
