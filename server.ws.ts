@@ -18,7 +18,27 @@ interface ChatMessage { id: string; room: string; userId: string; name: string; 
 interface RoomState { messages: ChatMessage[]; users: Set<string>; vibe?: string }
 
 const PORT = parseInt(process.env.PORT || process.env.WS_PORT || '5051',10);
-const wss = new WebSocketServer({ port: PORT });
+
+// Create HTTP server that handles both WebSocket upgrades and health checks
+import { createServer } from 'http';
+const server = createServer((req, res) => {
+  if (req.url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ 
+      status: 'healthy', 
+      clients: clients.length, 
+      rooms: rooms.size,
+      uptime: process.uptime(),
+      timestamp: new Date().toISOString()
+    }));
+  } else {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('Not Found');
+  }
+});
+
+// Attach WebSocket server to the HTTP server
+const wss = new WebSocketServer({ server });
 const clients: Client[] = [];
 const rooms: Map<string, RoomState> = new Map();
 
@@ -258,35 +278,17 @@ wss.on('connection', (socket: WebSocket) => {
 
 console.log(`[WS] Server running on port ${PORT}`);
 
-// Health check endpoint for Render/production monitoring
-import { createServer } from 'http';
-const healthServer = createServer((req, res) => {
-  if (req.url === '/health') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ 
-      status: 'healthy', 
-      clients: clients.length, 
-      rooms: rooms.size,
-      uptime: process.uptime(),
-      timestamp: new Date().toISOString()
-    }));
-  } else {
-    res.writeHead(404, { 'Content-Type': 'text/plain' });
-    res.end('Not Found');
-  }
-});
-
-// Health server on different port for HTTP health checks
-const HEALTH_PORT = parseInt(process.env.PORT || process.env.HEALTH_PORT || String(PORT + 1), 10);
-healthServer.listen(HEALTH_PORT, () => {
-  console.log(`[HEALTH] Health check server running on port ${HEALTH_PORT}`);
+// Start the combined HTTP+WebSocket server
+server.listen(PORT, () => {
+  console.log(`[HTTP+WS] Server listening on port ${PORT}`);
+  console.log(`[HEALTH] Health check available at http://localhost:${PORT}/health`);
 });
 
 // Graceful shutdown
 process.on('SIGTERM', () => {
   console.log('[WS] Graceful shutdown initiated');
   wss.close(() => {
-    healthServer.close(() => {
+    server.close(() => {
       console.log('[WS] Server closed');
       process.exit(0);
     });
