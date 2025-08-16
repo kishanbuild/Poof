@@ -9,10 +9,6 @@ services:
     plan: free
     autoDeploy: false
     envVars:
-      - key: WS_PORT
-        value: 10000
-      - key: HEALTH_PORT
-        value: 10000
       - key: NODE_ENV
         value: production
       - key: PERSIST_CHAT

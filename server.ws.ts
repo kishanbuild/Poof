@@ -17,7 +17,7 @@ interface FileAttachment { id?: string; name: string; size: number; type: string
 interface ChatMessage { id: string; room: string; userId: string; name: string; message: string; timestamp: Date; reactions: Record<string,string[]>; userAvatar?: string; type?: 'text'|'image'|'video'|'file'|'voice'; attachments?: FileAttachment[]; replyTo?: { messageId: string; message: string; name: string } }
 interface RoomState { messages: ChatMessage[]; users: Set<string>; vibe?: string }
 
-const PORT = parseInt(process.env.WS_PORT || '5051',10);
+const PORT = parseInt(process.env.PORT || process.env.WS_PORT || '5051',10);
 const wss = new WebSocketServer({ port: PORT });
 const clients: Client[] = [];
 const rooms: Map<string, RoomState> = new Map();
@@ -277,7 +277,7 @@ const healthServer = createServer((req, res) => {
 });
 
 // Health server on different port for HTTP health checks
-const HEALTH_PORT = parseInt(process.env.HEALTH_PORT || String(PORT + 1), 10);
+const HEALTH_PORT = parseInt(process.env.PORT || process.env.HEALTH_PORT || String(PORT + 1), 10);
 healthServer.listen(HEALTH_PORT, () => {
   console.log(`[HEALTH] Health check server running on port ${HEALTH_PORT}`);
 });
