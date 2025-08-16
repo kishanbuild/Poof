@@ -42,7 +42,7 @@
 
 ## 🌟 **What Makes VibeRoom Special?**
 
-<img src="https://user-images.githubusercontent.com/74038190/212284100-561aa473-3905-4a80-b561-0d28506553ee.gif" width="100">
+<img src="https://user-images.githubusercontent.com/74038190/212284100-561aa473-3905-4a80-b561-0d28506553ee.gif" width="100%">
 
 VibeRoom revolutionizes how celebrities and influencers interact with their audience. Built with privacy-first architecture and auto-delete functionality, it's the safest way for public figures to engage with fans without compromising their identity or security.
 
