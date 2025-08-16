@@ -127,7 +127,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const [socket, setSocket] = useState<WebSocket | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [users, setUsers] = useState<RoomUser[]>([]);
-  const [roster, setRoster] = useState<{id: string; name: string; avatar?: string; online: boolean}[]>([]);
+  const [roster, setRoster] = useState<{id: string; name: string; avatar?: string; online: boolean; isTyping?: boolean; isRecording?: boolean; lastActivity?: string}[]>([]);
   const [currentRoomVibe, setCurrentRoomVibe] = useState<string>('💬');
   const [soundEnabled] = useState<boolean>(true);
   const [notificationsEnabled] = useState<boolean>(true);
@@ -136,6 +136,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [recording, setRecording] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [isCurrentUserTyping, setIsCurrentUserTyping] = useState(false);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -282,7 +284,15 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 if (data.payload.roomVibe) {
                   setCurrentRoomVibe(data.payload.roomVibe as string);
                 }
-                setRoster((data.payload.users as any[]).map(u => ({ id: u.id, name: u.name, avatar: u.avatar, online: true })));
+                setRoster((data.payload.users as any[]).map(u => ({ 
+                  id: u.id, 
+                  name: u.name, 
+                  avatar: u.avatar, 
+                  online: true, 
+                  isTyping: u.isTyping || false,
+                  isRecording: u.isRecording || false,
+                  lastActivity: 'Online'
+                })));
                 break;
                 
               case 'chat': {
@@ -331,9 +341,24 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                   const idx = prev.findIndex(x => x.id === joinedUser.id);
                   const copy = [...prev];
                   if (idx > -1) {
-                    copy[idx] = { ...copy[idx], name: joinedUser.name || copy[idx].name, online: true };
+                    copy[idx] = { 
+                      ...copy[idx], 
+                      name: joinedUser.name || copy[idx].name, 
+                      online: true,
+                      isTyping: false,
+                      isRecording: false,
+                      lastActivity: 'Online'
+                    };
                   } else {
-                    copy.push({ id: joinedUser.id, name: joinedUser.name || 'User', avatar: joinedUser.avatar, online: true });
+                    copy.push({ 
+                      id: joinedUser.id, 
+                      name: joinedUser.name || 'User', 
+                      avatar: joinedUser.avatar, 
+                      online: true,
+                      isTyping: false,
+                      isRecording: false,
+                      lastActivity: 'Online'
+                    });
                   }
                   return copy;
                 });
@@ -349,13 +374,43 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 }
                 
                 const leftUser = data.payload.user;
-                setRoster(prev => prev.map(x => x.id === leftUser.id ? { ...x, online: false } : x));
+                setRoster(prev => prev.map(x => x.id === leftUser.id ? { 
+                  ...x, 
+                  online: false, 
+                  isTyping: false, 
+                  isRecording: false,
+                  lastActivity: 'Offline' 
+                } : x));
                 break;
                 
               case 'userTyping':
                 setUsers(prev => prev.map(user => 
                   user.id === data.payload.userId 
                     ? { ...user, isTyping: data.payload.isTyping } 
+                    : user
+                ));
+                
+                // Update roster with typing indicator
+                setRoster(prev => prev.map(user => 
+                  user.id === data.payload.userId 
+                    ? { 
+                        ...user, 
+                        isTyping: data.payload.isTyping,
+                        lastActivity: data.payload.isTyping ? 'Typing...' : 'Online'
+                      } 
+                    : user
+                ));
+                break;
+                
+              case 'userRecording':
+                // Handle recording indicator
+                setRoster(prev => prev.map(user => 
+                  user.id === data.payload.userId 
+                    ? { 
+                        ...user, 
+                        isRecording: data.payload.isRecording,
+                        lastActivity: data.payload.isRecording ? 'Recording voice...' : 'Online'
+                      } 
                     : user
                 ));
                 break;
@@ -438,6 +493,11 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         }
       }
       setSocket(null);
+      
+      // Cleanup typing timeout
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
     };
   }, [roomId]);
   
@@ -585,11 +645,18 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         const file = new File([blob], `voice-${Date.now()}.webm`, { type: 'audio/webm' });
         await uploadFile(file);
         stream.getTracks().forEach(t => t.stop());
+        
+        // Send recording stopped indicator
+        sendRecordingIndicator(false);
       };
       
       mediaRecorderRef.current = rec;
       rec.start();
       setRecording(true);
+      
+      // Send recording started indicator
+      sendRecordingIndicator(true);
+      
       toast.success('Recording started...', { icon: '🎤' });
     } catch (error) {
       console.error('Failed to start recording:', error);
@@ -603,6 +670,19 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
       setRecording(false);
       toast.success('Voice message sent!', { icon: '✅' });
     }
+  }
+
+  function sendRecordingIndicator(isRecording: boolean) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    
+    socket.send(JSON.stringify({ 
+      type: 'recording', 
+      payload: { 
+        isRecording, 
+        userId: currentUserId,
+        name 
+      } 
+    }));
   }
 
   // Drag and drop functionality
@@ -672,6 +752,49 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
     }
   }
 
+  // Typing indicator functions
+  function sendTypingIndicator(isTyping: boolean) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    
+    socket.send(JSON.stringify({ 
+      type: 'typing', 
+      payload: { 
+        isTyping, 
+        userId: currentUserId,
+        name 
+      } 
+    }));
+  }
+
+  function handleTypingStart() {
+    if (!isCurrentUserTyping) {
+      setIsCurrentUserTyping(true);
+      sendTypingIndicator(true);
+    }
+    
+    // Clear existing timeout
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+    
+    // Set new timeout to stop typing indicator
+    typingTimeoutRef.current = setTimeout(() => {
+      setIsCurrentUserTyping(false);
+      sendTypingIndicator(false);
+    }, 3000); // Stop typing indicator after 3 seconds of inactivity
+  }
+
+  function handleTypingStop() {
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+    
+    if (isCurrentUserTyping) {
+      setIsCurrentUserTyping(false);
+      sendTypingIndicator(false);
+    }
+  }
+
   async function send() {
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       console.log("❌ Send failed - WebSocket not ready. State:", socket?.readyState);
@@ -702,6 +825,9 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
       socket.send(JSON.stringify({ type: 'chat', payload: messagePayload }));
       setText('');
       setReplyingTo(null);
+      
+      // Stop typing indicator when message is sent
+      handleTypingStop();
     } catch (error) {
       console.error("❌ Failed to send message:", error);
       toast.error("Failed to send message. Please try again.");
@@ -712,9 +838,22 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       send();
-    }
-    if (e.key === 'Escape' && replyingTo) {
+    } else if (e.key === 'Escape' && replyingTo) {
       cancelReply();
+    } else {
+      // Any other key press indicates typing
+      handleTypingStart();
+    }
+  }
+
+  function handleTextChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
+    setText(e.target.value);
+    
+    // Trigger typing indicator when user types
+    if (e.target.value.length > 0) {
+      handleTypingStart();
+    } else {
+      handleTypingStop();
     }
   }
 
@@ -745,17 +884,45 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           <div className="text-sm font-medium text-muted-foreground mb-3">Room Members ({roster.length})</div>
           {roster
             .slice()
-            .sort((a, b) => Number(b.online) - Number(a.online))
+            .sort((a, b) => {
+              // Sort by activity: typing/recording > online > offline
+              if (a.isTyping || a.isRecording) return -1;
+              if (b.isTyping || b.isRecording) return 1;
+              return Number(b.online) - Number(a.online);
+            })
             .map(m => (
               <div 
                 key={m.id} 
                 className="flex items-center gap-3 p-2 rounded-xl transition-all hover:bg-accent/10"
               >
-                <span className={`inline-block size-2 rounded-full ${m.online ? 'bg-green-500' : 'bg-red-500'}`} />
+                {/* Activity indicator with animation */}
+                <div className="relative flex-shrink-0">
+                  <span className={`inline-block size-2 rounded-full ${
+                    m.isTyping ? 'bg-blue-500 animate-pulse' :
+                    m.isRecording ? 'bg-red-500 animate-pulse' :
+                    m.online ? 'bg-green-500' : 'bg-gray-400'
+                  }`} />
+                  {/* Activity icon overlay */}
+                  {m.isTyping && (
+                    <span className="absolute -top-1 -right-1 text-[8px]">✏️</span>
+                  )}
+                  {m.isRecording && (
+                    <span className="absolute -top-1 -right-1 text-[8px]">🎤</span>
+                  )}
+                </div>
+                
                 <span className="text-xl">{m.avatar || '😊'}</span>
                 <div className="flex-1 min-w-0">
                   <div className="font-medium truncate">{m.name}</div>
-                  <div className="text-xs text-muted-foreground">{m.online ? 'Online' : 'Offline'}</div>
+                  <div className={`text-xs transition-colors ${
+                    m.isTyping ? 'text-blue-600 dark:text-blue-400 animate-pulse' :
+                    m.isRecording ? 'text-red-600 dark:text-red-400 animate-pulse' :
+                    'text-muted-foreground'
+                  }`}>
+                    {m.isTyping ? 'Typing...' :
+                     m.isRecording ? 'Recording voice...' :
+                     m.lastActivity || (m.online ? 'Online' : 'Offline')}
+                  </div>
                 </div>
               </div>
             ))}
@@ -847,6 +1014,27 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
               />
             </div>
           ))}
+          
+          {/* Typing indicators */}
+          {users.filter(u => u.isTyping && u.id !== currentUserId).map(user => (
+            <div key={`typing-${user.id}`} className="message-container pt-4">
+              <div className="flex justify-start">
+                <div className="relative max-w-[85%] md:max-w-[78%] rounded-xl md:rounded-2xl px-3 md:px-4 py-2 md:py-3 bg-white/95 dark:bg-slate-800/90 text-slate-900 dark:text-slate-100 border border-slate-200/60 dark:border-slate-700/60 backdrop-blur-sm">
+                  <div className="flex items-center gap-2 mb-1 text-[10px] md:text-xs opacity-80">
+                    <span className="text-sm md:text-base">{user.avatar || '😊'}</span>
+                    <span className="font-medium">{user.name}</span>
+                    <span className="text-blue-600 dark:text-blue-400">is typing...</span>
+                  </div>
+                  <div className="flex gap-1">
+                    <span className="animate-bounce text-slate-400" style={{ animationDelay: '0ms' }}>●</span>
+                    <span className="animate-bounce text-slate-400" style={{ animationDelay: '150ms' }}>●</span>
+                    <span className="animate-bounce text-slate-400" style={{ animationDelay: '300ms' }}>●</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+          
           <div ref={bottomRef} />
         </main>
         
@@ -890,7 +1078,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             <div className="flex-1 rounded-xl md:rounded-2xl border bg-background/90 backdrop-blur px-3 md:px-4 py-2 md:py-3 relative" style={{ borderColor: `${theme.accent}30` }}>
               <textarea
                 value={text}
-                onChange={e => setText(e.target.value)}
+                onChange={handleTextChange}
                 onKeyDown={handleKeyDown}
                 placeholder={replyingTo ? `Reply to ${replyingTo.name}...` : "Type a message..."}
                 rows={1}
