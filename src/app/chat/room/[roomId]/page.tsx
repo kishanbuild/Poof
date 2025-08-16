@@ -138,6 +138,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showMobileUserList, setShowMobileUserList] = useState(false);
   const [isCurrentUserTyping, setIsCurrentUserTyping] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
@@ -281,7 +282,9 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 });
                 
                 setUsers(data.payload.users as RoomUser[]);
-                setCurrentUserId(data.payload.yourUserId as string);
+                const userId = data.payload.yourUserId as string;
+                console.log(`🆔 Setting currentUserId to: ${userId}`);
+                setCurrentUserId(userId);
                 if (data.payload.roomVibe) {
                   setCurrentRoomVibe(data.payload.roomVibe as string);
                 }
@@ -294,6 +297,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                   isRecording: u.isRecording || false,
                   lastActivity: 'Online'
                 })));
+                console.log(`👥 Roster updated with ${(data.payload.users as any[]).length} users:`, data.payload.users);
                 break;
                 
               case 'chat': {
@@ -534,11 +538,14 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   }, [roomId]);
   
   // Show rejoin interface if no valid session for this room
-  if (!userSession || userSession.roomId !== roomId) {
-    return <RoomJoinPrompt roomId={roomId} onJoinSuccess={() => window.location.reload()} />;
+  const currentUserSession = getUserSession();
+  const hasValidSession = currentUserSession && currentUserSession.roomId === roomId;
+  
+  if (!hasValidSession && !sessionReady) {
+    return <RoomJoinPrompt roomId={roomId} onJoinSuccess={() => setSessionReady(true)} />;
   }
   
-  const { name, avatar } = userSession;
+  const { name, avatar } = currentUserSession || userSession || { name: 'Anonymous', avatar: '😊' };
 
   // Sound utility functions - Nostalgic chat room vibes
   function playJoinSound() {
@@ -706,8 +713,12 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 
   function sendRecordingIndicator(isRecording: boolean) {
     if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    if (!currentUserId) {
+      console.warn('⚠️ Cannot send recording indicator: currentUserId not set');
+      return;
+    }
     
-    console.log(`🎤 Sending recording indicator: ${isRecording ? 'started' : 'stopped'} recording`);
+    console.log(`🎤 Sending recording indicator: ${isRecording ? 'started' : 'stopped'} recording for user ${currentUserId}`);
     
     socket.send(JSON.stringify({ 
       type: 'recording', 
@@ -800,8 +811,12 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   // Typing indicator functions
   function sendTypingIndicator(isTyping: boolean) {
     if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    if (!currentUserId) {
+      console.warn('⚠️ Cannot send typing indicator: currentUserId not set');
+      return;
+    }
     
-    console.log(`🔄 Sending typing indicator: ${isTyping ? 'started' : 'stopped'} typing`);
+    console.log(`🔄 Sending typing indicator: ${isTyping ? 'started' : 'stopped'} typing for user ${currentUserId}`);
     
     socket.send(JSON.stringify({ 
       type: 'typing', 
@@ -925,8 +940,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         style={{ backgroundImage: theme.wallpaper }} 
       />
       
-      {/* Mobile-responsive sidebar - hidden on mobile by default */}
-      <aside className="hidden md:flex w-80 lg:w-96 flex-col border-r bg-card/80 backdrop-blur-sm glass-card">
+      {/* Desktop/Tablet sidebar - hidden only on mobile */}
+      <aside className="hidden sm:flex w-80 lg:w-96 flex-col border-r bg-card/80 backdrop-blur-sm glass-card">
         <div className="border-b p-4" style={{ borderColor: `${theme.accent}20` }}>
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-3">
@@ -1061,7 +1076,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           </div>
           
           {/* Mobile user indicators - show active users inline */}
-          <div className="md:hidden flex items-center gap-1 max-w-[40%] overflow-hidden">
+          <div className="sm:hidden flex items-center gap-1 max-w-[40%] overflow-hidden">
             {roster
               .filter(u => u.isTyping || u.isRecording)
               .slice(0, 3) // Show max 3 active users

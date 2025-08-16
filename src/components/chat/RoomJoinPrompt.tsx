@@ -80,8 +80,14 @@ export default function RoomJoinPrompt({ roomId, onJoinSuccess }: RoomJoinPrompt
         roomId
       });
       
+      // Small delay to ensure session is saved
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
       toast.success("Joined room successfully!");
+      
+      // Call the success callback
       onJoinSuccess();
+      
     } catch (error) {
       console.error("Error joining room:", error);
       // Still try to join even if API fails
@@ -91,6 +97,10 @@ export default function RoomJoinPrompt({ roomId, onJoinSuccess }: RoomJoinPrompt
         vibe,
         roomId
       });
+      
+      // Small delay to ensure session is saved
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
       onJoinSuccess();
     } finally {
       setLoading(false);
