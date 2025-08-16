@@ -59,7 +59,7 @@ This guide covers deploying the VibeRoom chat application with:
 
 7. **Note the WebSocket URL** - Will be something like:
    ```
-   wss://viberoom-websocket-server.onrender.com
+   wss://viberoom-k1j7.onrender.com
    ```
 
 ### Step 3: Test WebSocket Server
@@ -78,7 +78,7 @@ Visit your Render dashboard to verify:
    ```json
    {
      "env": {
-       "NEXT_PUBLIC_WS_URL": "wss://your-websocket-server.onrender.com"
+       "NEXT_PUBLIC_WS_URL": "wss://viberoom-k1j7.onrender.com"
      }
    }
    ```
@@ -111,10 +111,10 @@ Visit your Render dashboard to verify:
 5. **Set production environment variables**:
    ```bash
    vercel env add NEXT_PUBLIC_WS_URL
-   # Enter: wss://your-websocket-server.onrender.com
+   # Enter: wss://viberoom-k1j7.onrender.com
    
    vercel env add NEXT_PUBLIC_APP_URL  
-   # Enter: https://your-app.vercel.app
+   # Enter: https://viberoom-ai.vercel.app
    ```
 
 6. **Deploy to production**:
@@ -137,8 +137,8 @@ Visit your Render dashboard to verify:
 
 5. **Set Environment Variables**:
    ```bash
-   NEXT_PUBLIC_WS_URL=wss://your-websocket-server.onrender.com
-   NEXT_PUBLIC_APP_URL=https://your-app.vercel.app
+   NEXT_PUBLIC_WS_URL=wss://viberoom-k1j7.onrender.com
+   NEXT_PUBLIC_APP_URL=https://viberoom-ai.vercel.app
    ```
 
 6. **Deploy**
@@ -159,12 +159,12 @@ CORS_ORIGINS=https://your-app.vercel.app,http://localhost:3000
    ```json
    {
      "env": {
-       "NEXT_PUBLIC_WS_URL": "wss://viberoom-websocket-server.onrender.com"
+       "NEXT_PUBLIC_WS_URL": "wss://viberoom-k1j7.onrender.com"
      },
      "rewrites": [
        {
          "source": "/ws/(.*)",
-         "destination": "https://viberoom-websocket-server.onrender.com/$1"
+         "destination": "https://viberoom-k1j7.onrender.com/$1"
        }
      ]
    }
@@ -172,12 +172,12 @@ CORS_ORIGINS=https://your-app.vercel.app,http://localhost:3000
 
 2. **In Render Environment Variables**:
    ```bash
-   CORS_ORIGINS=https://viberoom.vercel.app
+   CORS_ORIGINS=https://viberoom-ai.vercel.app
    ```
 
 ### Test End-to-End
 
-1. **Visit your Vercel app** (e.g., `https://viberoom.vercel.app`)
+1. **Visit your Vercel app** (e.g., `https://viberoom-ai.vercel.app`)
 2. **Open browser console** and verify:
    - ✅ No WebSocket connection errors
    - ✅ No 404 errors in network tab
@@ -282,8 +282,8 @@ If you want to persist chat messages:
 
 Your VibeRoom chat application should now be fully deployed and accessible worldwide!
 
-- **Frontend**: `https://viberoom.vercel.app`
-- **WebSocket**: `wss://viberoom-websocket-server.onrender.com`
+- **Frontend**: `https://viberoom-ai.vercel.app`
+- **WebSocket**: `wss://viberoom-k1j7.onrender.com`
 
 ### Post-Deployment Checklist:
 

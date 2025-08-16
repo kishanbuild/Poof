@@ -26,7 +26,7 @@
 
 <div align="center">
 
-## 🚀 **[🌟 LIVE DEMO 🌟](https://viberoom.vercel.app)** 
+## 🚀 **[🌟 LIVE DEMO 🌟](https://viberoom-ai.vercel.app)** 
 
 ### 📱 **PWA Ready** | 🔒 **Privacy First** | ⚡ **Lightning Fast**
 
@@ -233,7 +233,7 @@ bun run start
 
 ### 🎥 **Live Demo Video**
 
-[![VibeRoom Demo](https://img.shields.io/badge/▶️%20Watch%20Demo-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://viberoom.vercel.app)
+[![VibeRoom Demo](https://img.shields.io/badge/▶️%20Watch%20Demo-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://viberoom-ai.vercel.app)
 
 *Click above to experience VibeRoom in action!*
 
