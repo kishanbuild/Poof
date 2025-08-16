@@ -1051,8 +1051,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         </div>
       )}
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="p-3 md:p-4 border-b flex items-center gap-2 md:gap-3 backdrop-blur-sm glass-card sticky top-0 z-10"
+      <div className="flex-1 flex flex-col min-w-0 relative">
+        <header className="p-3 md:p-4 border-b flex items-center gap-2 md:gap-3 backdrop-blur-sm glass-card sticky top-0 z-20 md:relative"
                 style={{ backgroundColor: `${theme.accent}10`, borderColor: `${theme.accent}20` }}>
           <div className="rounded-full bg-green-500/80 size-8 flex items-center justify-center text-white text-sm">{avatar}</div>
           <div className="flex-1 min-w-0">
@@ -1136,7 +1136,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         </header>
 
         <main 
-          className={`flex-1 overflow-y-auto p-2 md:p-3 space-y-2 bg-gradient-to-b from-background to-background/60 chat-scroll ${dragOver ? "ring-2 ring-green-500/70" : ""}`}
+          className={`flex-1 overflow-y-auto p-2 md:p-3 space-y-2 bg-gradient-to-b from-background to-background/60 chat-scroll md:mb-0 mb-28 ${dragOver ? "ring-2 ring-green-500/70" : ""}`}
           onDragOver={onDragOver}
           onDragLeave={onDragLeave}
           onDrop={onDrop}
@@ -1188,7 +1188,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           <div ref={bottomRef} />
         </main>
         
-        <div className="p-2 md:p-3 border-t backdrop-blur-sm glass-card" style={{ backgroundColor: `${theme.accent}10`, borderColor: `${theme.accent}20` }}>
+        <div className="p-2 md:p-3 border-t backdrop-blur-sm glass-card md:static fixed bottom-0 left-0 right-0 z-20" style={{ backgroundColor: `${theme.accent}10`, borderColor: `${theme.accent}20` }}>
           {/* Reply preview */}
           {replyingTo && (
             <div className="mb-2 md:mb-3 p-2 md:p-3 bg-background/60 rounded-lg border-l-4 border-accent reply-preview">

@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { vibeThemes } from "@/lib/chat/theme";
 import { toast } from "sonner";
 import { saveUserSession, getSavedUserPreferences, createRoomUrl } from "@/lib/session";
@@ -25,6 +25,7 @@ const roomVibes: { emoji: string; label: string }[] = [
 
 export default function CreateRoomPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [room, setRoom] = useState("");
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState("😊");
@@ -43,7 +44,17 @@ export default function CreateRoomPage() {
     const { name: savedName, avatar: savedAvatar } = getSavedUserPreferences();
     if (savedName) setName(savedName);
     if (savedAvatar) setAvatar(savedAvatar);
-  }, []);
+    
+    // Handle join room from URL parameter
+    const joinRoomId = searchParams.get('join');
+    if (joinRoomId) {
+      setRoom(joinRoomId);
+      toast.info(`Ready to join room ${joinRoomId}! Enter your name and click "Join Room".`, {
+        icon: '🚀',
+        duration: 4000
+      });
+    }
+  }, [searchParams]);
 
   function generateRoomId() {
     return Math.floor(10000 + Math.random() * 90000).toString();
