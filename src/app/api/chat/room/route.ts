@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import prisma from '@/lib/db/prisma';
+// import prisma from '@/lib/db/prisma';  // Removed for frontend-only deployment
 
 const PERSIST = process.env.PERSIST_CHAT === 'true';
 
@@ -23,16 +23,14 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const room = await prisma.room.findUnique({ 
-      where: { code: roomCode },
-      select: { id: true, code: true, vibe: true, createdAt: true }
+    // Database operations not available in frontend-only deployment
+    return NextResponse.json({ 
+      room: { 
+        code: roomCode, 
+        vibe: '💬', 
+        createdAt: new Date().toISOString() 
+      } 
     });
-
-    if (!room) {
-      return NextResponse.json({ error: 'Room not found' }, { status: 404 });
-    }
-
-    return NextResponse.json({ room });
   } catch (e: any) {
     console.error('[API] GET room error:', e);
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });
@@ -59,20 +57,14 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const room = await prisma.room.upsert({
-      where: { code: roomCode },
-      create: { 
+    // Database operations not available in frontend-only deployment
+    return NextResponse.json({ 
+      room: { 
         code: roomCode, 
-        vibe: vibe || '💬'
-      },
-      update: {
-        // Only update vibe if room doesn't have one set (preserve existing room vibe)
-        ...(vibe && { vibe })
-      },
-      select: { id: true, code: true, vibe: true, createdAt: true }
+        vibe: vibe || '💬', 
+        createdAt: new Date().toISOString() 
+      } 
     });
-
-    return NextResponse.json({ room });
   } catch (e: any) {
     console.error('[API] POST room error:', e);
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });

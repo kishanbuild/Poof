@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { promises as fs } from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import prisma from '@/lib/db/prisma';
+// import prisma from '@/lib/db/prisma';  // Removed for frontend-only deployment
 const PERSIST = process.env.PERSIST_CHAT === 'true';
 
 export const runtime = 'nodejs';
@@ -22,8 +22,8 @@ export async function POST(req: NextRequest){
     // Ensure room
     let room: any = null;
     if(PERSIST){
-      room = await prisma.room.findUnique({ where: { code: roomCode } });
-      if(!room) room = await prisma.room.create({ data: { code: roomCode } });
+      // Database operations not available in frontend-only deployment
+      room = { id: '1', code: roomCode };
     }
 
   const arrayBuffer = await file.arrayBuffer();
@@ -38,15 +38,8 @@ export async function POST(req: NextRequest){
   const inferredType = file.type.startsWith('image') ? 'image' : file.type.startsWith('video') ? 'video' : file.type.startsWith('audio') ? 'voice' : 'file';
 
     if(PERSIST && room){
-      const message = await prisma.chatMessage.create({ data: {
-        roomId: room.id,
-        body: file.name,
-        userId,
-        userName,
-        userAvatar: userAvatar || null,
-        type: inferredType,
-        attachments: [attachment]
-      }});
+      // Database operations not available in frontend-only deployment
+      const message = { id: crypto.randomUUID(), roomId: room.id, body: file.name, userId, userName, type: inferredType, attachments: [attachment] };
       return NextResponse.json({ message, attachment });
     }
     return NextResponse.json({ attachment });
