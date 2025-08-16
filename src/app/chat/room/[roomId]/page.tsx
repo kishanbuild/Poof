@@ -12,12 +12,112 @@ import React from 'react';
 
 // Emoji categories for the picker
 const EMOJI_CATEGORIES = {
-  'Smileys': ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳'],
-  'Gestures': ['👍', '👎', '👌', '🤌', '🤏', '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', '🖕', '👇', '☝️', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✊', '👊', '🤛', '🤜'],
-  'Hearts': ['❤️', '🧡', '💛', '💚', '💙', '💜', '🤍', '🖤', '🤎', '💔', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟'],
-  'Activities': ['⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🥏', '🎱', '🪀', '🏓', '🏸', '🏒', '🏑', '🥍', '🏏', '🪃', '🥅', '⛳', '🪁', '🏹', '🎣'],
-  'Objects': ['💻', '📱', '⌚', '📷', '📹', '🎥', '📞', '☎️', '📟', '📠', '📺', '📻', '🎙️', '🎚️', '🎛️', '🧭', '⏱️', '⏲️', '⏰', '🕰️', '⌛', '⏳', '📡', '🔋', '🔌', '💡', '🔦', '🕯️'],
-  'Food': ['🍎', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🍅', '🍆', '🥑', '🥦', '🥬', '🥒', '🌶️', '🫑', '🌽', '🥕', '🫒', '🧄', '🧅', '🥔', '🍠']
+  "Smileys & People": [
+    '😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇',
+    '🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚',
+    '😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🤩','🥳',
+    '😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖',
+    '😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯',
+    '😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔',
+    '🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦',
+    '😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴',
+    '🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿',
+    '👹','👺','🤡','💩','👻','💀','☠️','👽','👾','🤖',
+    '🙋','🙆','🙅','🙇','🤦','🤷','💁','🙍','🙎'
+  ],
+  "Animals & Nature": [
+    '🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐻‍❄️','🐨',
+    '🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐒',
+    '🐔','🐧','🐦','🐤','🐣','🐥','🦆','🦅','🦉','🦇',
+    '🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜',
+    '🪲','🪳','🪰','🪱','🦂','🦟','🦠','🐢','🐍','🦎',
+    '🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳',
+    '🐋','🦈','🐊','🐅','🐆','🦓','🦍','🦧','🐘','🦛',
+    '🦏','🐪','🐫','🦒','🐃','🐂','🐄','🐎','🐖','🐏',
+    '🐑','🦙','🐐','🦌','🐕','🐩','🐈','🐓','🦃','🦤',
+    '🦚','🦜','🦢','🦩','🕊️','🐇','🦝','🦨','🦡','🦦',
+    '🦥','🐁','🐀','🐿️','🦔','🌵','🎄','🌲','🌳','🌴',
+    '🌱','🌿','☘️','🍀','🎍','🪴','🌵','🌾','🌺','🌸',
+    '🌼','🌻','🌷','🌹','🥀','🌖','🌗','🌘','🌑','🌒',
+    '🌓','🌔','🌕','🌙','🌎','🌍','🌏','⭐','🌟','✨',
+    '⚡','☀️','🌤️','⛅','🌦️','🌧️','⛈️','🌩️','🌨️','❄️',
+    '☃️','⛄','🌬️','💨','🌪️','🌫️','🌈','💧','💦','☔'
+  ],
+  "Food & Drink": [
+    '🍏','🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐',
+    '🍈','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🍆','🥑',
+    '🥦','🥬','🥒','🌶️','🌽','🥕','🧄','🧅','🥔','🍠',
+    '🥐','🥯','🍞','🥖','🥨','🧀','🥚','🍳','🥞','🧇',
+    '🥓','🥩','🍗','🍖','🌭','🍔','🍟','🍕','🥪','🥙',
+    '🧆','🌮','🌯','🥗','🥘','🫕','🍲','🍛','🍣','🍱',
+    '🥟','🍤','🍙','🍚','🍘','🍥','🥠','🥮','🍢','🍡',
+    '🍧','🍨','🍦','🥧','🧁','🍰','🎂','🍮','🍭','🍬',
+    '🍫','🍿','🍩','🍪','🥛','🍼','☕','🍵','🫖','🍶',
+    '🍺','🍻','🥂','🍷','🥃','🍸','🍹','🧉','🧊'
+  ],
+  "Activities": [
+    '⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱',
+    '🪀','🏓','🏸','🏒','🏑','🥍','🏏','🪃','🥅','⛳',
+    '🏹','🎣','🤿','🥊','🥋','🎽','🛹','🛼','🛷','⛸️',
+    '🥌','🎿','⛷️','🏂','🪂','🏋️','🤼','🤸','⛹️','🤺',
+    '🤾','🏌️','🏇','🧘','🏄','🏊','🤽','🚣','🧗','🚵',
+    '🚴','🪁','🎯','🎳','🎮','🎰','🎲','🧩','♟️','🃏',
+    '🀄','🎴','🎭','🎨','🎤','🎧','🎼','🎹','🥁','🎷',
+    '🎺','🪕','🎸','🎻','🎬','🎥','🎦','🎪','🎟️','🎫',
+    '🎢','🎡','🎠','🎆','🎇','🎉','🎊','🎈','🎂','🎄',
+    '🎋','🎍','🎎','🎏','🎐','🎑','🧧'
+  ],
+  "Travel & Places": [
+    '🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐',
+    '🛻','🚚','🚛','🚜','🦯','🦽','🦼','🛴','🚲','🛵',
+    '🏍️','🛺','🚨','🚔','🚍','🚘','🚖','🚡','🚠','🚟',
+    '🚃','🚋','🚞','🚝','🚄','🚅','🚈','🚂','🚆','🚇',
+    '🚊','🚉','✈️','🛫','🛬','🛩️','💺','🛰️','🚀','🛸',
+    '🚁','⛵','🚤','🛥️','🛳️','⛴️','🚢','⚓','🪝','⛽',
+    '🚧','🚦','🚥','🚏','🗺️','🗿','🗽','🗼','🏰','🏯',
+    '🏟️','🎡','🎢','🎠','⛲','⛱️','🏖️','🏝️','🏜️','🌋',
+    '⛰️','🏔️','🗻','🏕️','⛺','🛖','🏠','🏡','🏘️','🏚️',
+    '🏗️','🏭','🏢','🏬','🏣','🏤','🏥','🏦','🏨','🏪',
+    '🏫','🏩','💒','🏛️','⛪','🕌','🛕','🕍','🕋','⛩️',
+    '🛤️','🛣️'
+  ],
+  "Objects": [
+    '⌚','📱','💻','⌨️','🖥️','🖨️','🖱️','🖲️','💽','💾',
+    '💿','📀','📼','📷','📸','📹','🎥','📞','☎️','📟',
+    '📠','📺','📻','🎙️','🎚️','🎛️','🧭','⏱️','⏲️','⏰',
+    '🕰️','⌛','⏳','📡','🔋','🔌','💡','🔦','🕯️','🪔',
+    '🧯','🛢️','💸','💵','💴','💶','💷','💰','🪙','💳',
+    '🧾','💎','⚖️','🧰','🪛','🔧','🔨','⚒️','🛠️','🪓',
+    '⛏️','🔩','⚙️','🪤','🧱','⛓️','🧲','🔫','💣','🧨',
+    '🪓','🔪','🗡️','⚔️','🛡️','🚬','⚰️','⚱️','🏺','🔮',
+    '📿','🧿','💈','⚗️','🔭','🔬','🕳️','🩹','🩺','💊',
+    '💉','🩸','🧬','🦠','🧪','🧫','🧹','🧺','🧻','🚽',
+    '🚿','🛁','🛀','🪒','🧼','🪥','🧽','🧴','🛎️','🔑',
+    '🗝️','🚪','🪑','🛋️','🛏️','🛌','🧸','🖼️','🪞','🪟',
+    '🛍️','🛒','🎁','🎈','📦','📫','📮','📬','📭','📪',
+    '📩','✉️','📧','📨','📯','📜','📃','📄','📑','📊',
+    '📈','📉','📆','📅','🗑️'
+  ],
+  "Symbols": [
+    '❤️','🧡','💛','💚','💙','💜','🤍','🖤','🤎','💔',
+    '❣️','💕','💞','💓','💗','💖','💘','💝','💟','💌',
+    '♠️','♣️','♥️','♦️','♟️','🃏','🎴','🔞','🚭','☢️',
+    '☣️','⚠️','🚸','⛔','🚫','🚳','🚭','🚯','🚱','🚷',
+    '📵','🔞','☮️','✝️','☪️','🕉️','☸️','✡️','🔯','🕎',
+    '☯️','♈','♉','♊','♋','♌','♍','♎','♏','♐','♑',
+    '♒','♓','⛎','🔀','🔁','🔂','▶️','⏩','⏭️','⏯️',
+    '◀️','⏪','⏮️','🔼','⏫','🔽','⏬','⏸️','⏹️','⏺️',
+    '⏏️','🎦','🔅','🔆','📶','📳','📴','♻️','⚜️','🔱',
+    '📛','🔰','⭕','✅','☑️','✔️','❌','❎','➕','➖',
+    '➗','➰','➿','➙','➡️','⬅️','⬆️','⬇️','↔️','↕️',
+    '🔀','🔁','🔂','🔄','🔃','🔙','🔚','🔛','🔜','🔝',
+    '🛑','☑️'
+  ],
+  "Flags": [
+    '🏳️','🏴','🏁','🚩','🏳️‍🌈','🏳️‍⚧️',
+    '🇮🇳','🇺🇸','🇬🇧','🇯🇵','🇰🇷','🇫🇷','🇩🇪','🇮🇹','🇨🇦','🇧🇷',
+    '🇨🇳','🇷🇺','🇪🇸','🇲🇽','🇦🇺','🇦🇷','🇿🇦','🇳🇿','🇸🇪','🇳🇴'
+  ]
 };
 
 export default function RoomPage({ params }: { params: Promise<{ roomId: string }> }) {
@@ -707,9 +807,9 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           {messages.length === 0 && (
             <div className="text-center text-muted-foreground py-8">
               <div className="text-6xl mb-4">{currentRoomVibe}</div>
-              <div className="text-xl font-semibold mb-2">Welcome to Room {roomId}!</div>
-              <p className="text-lg mb-4">No messages yet. Be the first to break the ice! 🚀</p>
-              <div className="text-sm opacity-75 space-y-1">
+              <div className="text-2xl md:text-3xl font-semibold mb-4">Welcome to Room {roomId}!</div>
+              <p className="text-lg md:text-xl mb-6">No messages yet. Be the first to break the ice! 🚀</p>
+              <div className="text-sm md:text-base opacity-75 space-y-2">
                 <p>💬 Type a message below</p>
                 <p>📎 Drag & drop files to share</p>
                 <p>🎤 Hold voice button to record</p>
@@ -753,42 +853,43 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           )}
           
           <div className="flex items-end gap-2">
-            <div className="flex-1 rounded-2xl border bg-background/90 backdrop-blur px-3 py-2 relative" style={{ borderColor: `${theme.accent}30` }}>
-              <div className="flex items-center">
-                <textarea
-                  value={text}
-                  onChange={e => setText(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder={replyingTo ? `Reply to ${replyingTo.name}...` : "Type a message..."}
-                  rows={1}
-                  className="w-full resize-none px-3 py-2 pr-12 leading-6 max-h-44 focus:ring-0"
-                />
-                {/* Emoji button inside input */}
-                <button
-                  type="button"
-                  onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                  className={`absolute right-2 p-2 rounded-full transition-colors hover:bg-accent/10 ${
-                    showEmojiPicker ? 'bg-accent/20' : ''
-                  }`}
-                  title="Add emoji"
-                >
-                  <Smile className="h-5 w-5 text-muted-foreground hover:text-foreground" />
-                </button>
-              </div>
+            {/* Emoji button - positioned outside and left of input */}
+            <button
+              type="button"
+              onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+              className={`rounded-full p-3 transition-colors flex-shrink-0 ${
+                showEmojiPicker 
+                  ? 'bg-accent/30' 
+                  : 'bg-accent/20 hover:bg-accent/30'
+              }`}
+              title="Add emoji"
+            >
+              <Smile className="h-6 w-6" />
+            </button>
+            
+            <div className="flex-1 rounded-2xl border bg-background/90 backdrop-blur px-4 py-3 relative" style={{ borderColor: `${theme.accent}30` }}>
+              <textarea
+                value={text}
+                onChange={e => setText(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={replyingTo ? `Reply to ${replyingTo.name}...` : "Type a message..."}
+                rows={1}
+                className="w-full resize-none leading-6 max-h-44 focus:ring-0 text-base md:text-lg placeholder:text-base md:placeholder:text-lg"
+              />
               
-              {/* Emoji Picker */}
+              {/* Emoji Picker - positioned above the emoji button */}
               {showEmojiPicker && (
                 <div 
                   ref={emojiPickerRef}
-                  className="absolute bottom-full right-0 mb-2 w-80 max-h-80 bg-background/95 backdrop-blur-md border border-border rounded-lg shadow-lg overflow-hidden z-50"
+                  className="absolute bottom-full left-0 mb-2 w-80 max-h-80 bg-background/98 backdrop-blur-md border border-border rounded-xl shadow-xl overflow-hidden z-50"
                 >
-                  <div className="p-2 border-b border-border">
-                    <h3 className="text-sm font-medium text-foreground">Choose an emoji</h3>
+                  <div className="p-3 border-b border-border bg-background/50">
+                    <h3 className="text-sm font-semibold text-foreground">Choose an emoji</h3>
                   </div>
-                  <div className="overflow-y-auto max-h-64 p-2">
+                  <div className="overflow-y-auto max-h-64 p-3">
                     {Object.entries(EMOJI_CATEGORIES).map(([category, emojis]) => (
-                      <div key={category} className="mb-3">
-                        <div className="text-xs font-medium text-muted-foreground mb-2 px-1">
+                      <div key={category} className="mb-4">
+                        <div className="text-xs font-semibold text-muted-foreground mb-2 px-1 uppercase tracking-wide">
                           {category}
                         </div>
                         <div className="grid grid-cols-8 gap-1">
@@ -796,7 +897,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                             <button
                               key={emoji}
                               onClick={() => insertEmoji(emoji)}
-                              className="p-2 rounded-md hover:bg-accent/20 transition-colors text-lg hover:scale-110"
+                              className="p-2 rounded-lg hover:bg-accent/20 transition-all duration-150 text-xl hover:scale-110 active:scale-95"
                               title={`Add ${emoji}`}
                             >
                               {emoji}
