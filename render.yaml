@@ -2,7 +2,7 @@ version: 2
 
 services:
   - type: web
-    name: chat-websocket-server
+    name: viberoom-websocket-server
     env: node
     buildCommand: bun install --frozen-lockfile
     startCommand: bun run server.ws.ts
@@ -10,6 +10,8 @@ services:
     autoDeploy: false
     envVars:
       - key: WS_PORT
+        value: 10000
+      - key: HEALTH_PORT
         value: 10000
       - key: NODE_ENV
         value: production
