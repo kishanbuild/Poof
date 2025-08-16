@@ -44,7 +44,7 @@ export default function MessageBubble({ message, isOwn, onReact, onReply }: Prop
 
   return (
     <div className={`flex ${isOwn?"justify-end":"justify-start"} relative`} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <div className={`relative max-w-[78%] rounded-2xl px-4 py-3 text-base md:text-lg shadow transition-all duration-200 ${
+      <div className={`relative max-w-[85%] md:max-w-[78%] rounded-xl md:rounded-2xl px-3 md:px-4 py-2 md:py-3 text-sm md:text-base lg:text-lg shadow transition-all duration-200 ${
         isOwn 
           ? "bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-500/20" 
           : "bg-white/95 dark:bg-slate-800/90 text-slate-900 dark:text-slate-100 border border-slate-200/60 dark:border-slate-700/60 backdrop-blur-sm"
@@ -66,14 +66,14 @@ export default function MessageBubble({ message, isOwn, onReact, onReply }: Prop
           </div>
         )}
 
-        <div className={`flex items-center gap-2 mb-2 text-xs md:text-sm ${isOwn ? 'text-green-100' : 'text-slate-500 dark:text-slate-400'} opacity-80`}>
-          {message.userAvatar && <span className="text-base">{message.userAvatar}</span>}
+        <div className={`flex items-center gap-2 mb-1 md:mb-2 text-[10px] md:text-xs lg:text-sm ${isOwn ? 'text-green-100' : 'text-slate-500 dark:text-slate-400'} opacity-80`}>
+          {message.userAvatar && <span className="text-sm md:text-base">{message.userAvatar}</span>}
           <span className="font-medium">{message.name}</span>
           <span className="ml-auto">{timeText}</span>
         </div>
         
         {message.message && (
-          <div className={`whitespace-pre-wrap break-words leading-relaxed text-base md:text-lg ${isOwn ? 'text-white' : 'text-slate-900 dark:text-slate-100'}`}>
+          <div className={`whitespace-pre-wrap break-words leading-relaxed text-sm md:text-base lg:text-lg ${isOwn ? 'text-white' : 'text-slate-900 dark:text-slate-100'}`}>
             {linkify(message.message)}
           </div>
         )}

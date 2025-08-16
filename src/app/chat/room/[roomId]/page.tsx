@@ -721,14 +721,15 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const theme = vibeThemes[currentRoomVibe] || vibeThemes['💬'];
 
   return (
-    <div className={`flex h-screen bg-background vibe-container ${theme.gradientClass}`}>
+    <div className={`flex h-[100dvh] bg-background vibe-container ${theme.gradientClass}`}>
       <div 
         aria-hidden
         className={`absolute inset-0 -z-10 bg-no-repeat bg-[length:42%] bg-[right_-80px_bottom_-80px] opacity-20 wallpaper-fade-in vibe-wallpaper ${theme.backgroundAnimation || theme.animationClass || ''}`}
         style={{ backgroundImage: theme.wallpaper }} 
       />
       
-      <aside className="w-80 flex flex-col border-r bg-card/80 backdrop-blur-sm glass-card">
+      {/* Mobile-responsive sidebar - hidden on mobile by default */}
+      <aside className="hidden md:flex w-80 lg:w-96 flex-col border-r bg-card/80 backdrop-blur-sm glass-card">
         <div className="border-b p-4" style={{ borderColor: `${theme.accent}20` }}>
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-3">
@@ -761,15 +762,16 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col">
-        <header className="p-3 border-b flex items-center gap-3 backdrop-blur-sm glass-card sticky top-0 z-10"
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="p-3 md:p-4 border-b flex items-center gap-2 md:gap-3 backdrop-blur-sm glass-card sticky top-0 z-10"
                 style={{ backgroundColor: `${theme.accent}10`, borderColor: `${theme.accent}20` }}>
-          <div className="rounded-full bg-green-500/80 size-8 flex items-center justify-center text-white">{avatar}</div>
-          <div>
-            <div className="font-semibold tracking-tight">{name}</div>
-            <div className="text-[11px] text-muted-foreground">Room {roomId} · {socket ? 'connected' : 'disconnected'}</div>
+          <div className="rounded-full bg-green-500/80 size-8 flex items-center justify-center text-white text-sm">{avatar}</div>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold tracking-tight truncate text-sm md:text-base">{name}</div>
+            <div className="text-[10px] md:text-[11px] text-muted-foreground">Room {roomId} · {socket ? 'connected' : 'disconnected'}</div>
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="flex items-center gap-1 md:gap-2">
+            {/* Share button - hidden on small mobile, shown on larger screens */}
             <button
               onClick={async () => {
                 try {
@@ -781,35 +783,53 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                   console.error('Failed to copy to clipboard:', error);
                 }
               }}
-              className="text-s px-3 py-1.5 rounded-full bg-accent/20 hover:bg-accent/30 text-accent-foreground transition-colors flex items-center gap-1"
+              className="hidden sm:flex text-xs md:text-sm px-2 md:px-3 py-1 md:py-1.5 rounded-full bg-accent/20 hover:bg-accent/30 text-accent-foreground transition-colors items-center gap-1"
+              title="Share room link"
+            >
+              <Share2 className="h-3 w-3 md:h-4 md:w-4" />
+              <span className="hidden md:inline">Share Room</span>
+            </button>
+            {/* Mobile share button - icon only */}
+            <button
+              onClick={async () => {
+                try {
+                  const roomUrl = `${window.location.origin}/chat/create?join=${roomId}`;
+                  await navigator.clipboard.writeText(roomUrl);
+                  toast.success('Room link copied!', { icon: '🔗' });
+                } catch (error) {
+                  toast.error('Failed to copy room link', { icon: '❌' });
+                  console.error('Failed to copy to clipboard:', error);
+                }
+              }}
+              className="sm:hidden p-2 rounded-full bg-accent/20 hover:bg-accent/30 text-accent-foreground transition-colors"
               title="Share room link"
             >
               <Share2 className="h-4 w-4" />
-              Share Room
             </button>
             <button
               onClick={() => router.push('/')}
-              className="text-s px-3 py-1.5 rounded-full bg-red-500/20 hover:bg-red-500/30 text-red-600 dark:text-red-400 transition-colors flex items-center gap-1"
+              className="text-xs md:text-sm px-2 md:px-3 py-1 md:py-1.5 rounded-full bg-red-500/20 hover:bg-red-500/30 text-red-600 dark:text-red-400 transition-colors flex items-center gap-1"
               title="Leave room"
             >
-              <ArrowLeft className="h-4 w-4" />
-              Leave Room
+              <ArrowLeft className="h-3 w-3 md:h-4 md:w-4" />
+              <span className="hidden sm:inline">Leave</span>
+              <span className="hidden md:inline">Room</span>
             </button>
           </div>
         </header>
 
         <main 
-          className={`flex-1 overflow-y-auto p-3 space-y-2 bg-gradient-to-b from-background to-background/60 chat-scroll ${dragOver ? "ring-2 ring-green-500/70" : ""}`}
+          className={`flex-1 overflow-y-auto p-2 md:p-3 space-y-2 bg-gradient-to-b from-background to-background/60 chat-scroll ${dragOver ? "ring-2 ring-green-500/70" : ""}`}
           onDragOver={onDragOver}
           onDragLeave={onDragLeave}
           onDrop={onDrop}
         >
           {messages.length === 0 && (
-            <div className="text-center text-muted-foreground py-8">
-              <div className="text-6xl mb-4">{currentRoomVibe}</div>
-              <div className="text-2xl md:text-3xl font-semibold mb-4">Welcome to Room {roomId}!</div>
-              <p className="text-lg md:text-xl mb-6">No messages yet. Be the first to break the ice! 🚀</p>
-              <div className="text-sm md:text-base opacity-75 space-y-2">
+            <div className="text-center text-muted-foreground py-4 md:py-8">
+              <div className="text-4xl md:text-6xl mb-3 md:mb-4">{currentRoomVibe}</div>
+              <div className="text-xl md:text-2xl lg:text-3xl font-semibold mb-3 md:mb-4">Welcome to Room {roomId}!</div>
+              <p className="text-base md:text-lg lg:text-xl mb-4 md:mb-6 px-4">No messages yet. Be the first to break the ice! 🚀</p>
+              <div className="text-xs md:text-sm lg:text-base opacity-75 space-y-1 md:space-y-2 px-4">
                 <p>💬 Type a message below</p>
                 <p>📎 Drag & drop files to share</p>
                 <p>🎤 Hold voice button to record</p>
@@ -830,10 +850,10 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           <div ref={bottomRef} />
         </main>
         
-        <div className="p-3 border-t backdrop-blur-sm glass-card" style={{ backgroundColor: `${theme.accent}10`, borderColor: `${theme.accent}20` }}>
+        <div className="p-2 md:p-3 border-t backdrop-blur-sm glass-card" style={{ backgroundColor: `${theme.accent}10`, borderColor: `${theme.accent}20` }}>
           {/* Reply preview */}
           {replyingTo && (
-            <div className="mb-3 p-3 bg-background/60 rounded-lg border-l-4 border-accent reply-preview">
+            <div className="mb-2 md:mb-3 p-2 md:p-3 bg-background/60 rounded-lg border-l-4 border-accent reply-preview">
               <div className="flex items-start justify-between">
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-medium text-muted-foreground mb-1">
@@ -852,44 +872,44 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             </div>
           )}
           
-          <div className="flex items-end gap-2">
+          <div className="flex items-end gap-1 md:gap-2">
             {/* Emoji button - positioned outside and left of input */}
             <button
               type="button"
               onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-              className={`rounded-full p-3 transition-colors flex-shrink-0 ${
+              className={`rounded-full p-2 md:p-3 transition-colors flex-shrink-0 ${
                 showEmojiPicker 
                   ? 'bg-accent/30' 
                   : 'bg-accent/20 hover:bg-accent/30'
               }`}
               title="Add emoji"
             >
-              <Smile className="h-6 w-6" />
+              <Smile className="h-5 w-5 md:h-6 md:w-6" />
             </button>
             
-            <div className="flex-1 rounded-2xl border bg-background/90 backdrop-blur px-4 py-3 relative" style={{ borderColor: `${theme.accent}30` }}>
+            <div className="flex-1 rounded-xl md:rounded-2xl border bg-background/90 backdrop-blur px-3 md:px-4 py-2 md:py-3 relative" style={{ borderColor: `${theme.accent}30` }}>
               <textarea
                 value={text}
                 onChange={e => setText(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={replyingTo ? `Reply to ${replyingTo.name}...` : "Type a message..."}
                 rows={1}
-                className="w-full resize-none leading-6 max-h-44 focus:ring-0 text-base md:text-lg placeholder:text-base md:placeholder:text-lg"
+                className="w-full resize-none leading-6 max-h-32 md:max-h-44 focus:ring-0 text-sm md:text-base lg:text-lg placeholder:text-sm md:placeholder:text-base lg:placeholder:text-lg"
               />
               
-              {/* Emoji Picker - positioned above the emoji button */}
+              {/* Emoji Picker - positioned above the emoji button with mobile adjustments */}
               {showEmojiPicker && (
                 <div 
                   ref={emojiPickerRef}
-                  className="absolute bottom-full left-0 mb-2 w-80 max-h-80 bg-background/98 backdrop-blur-md border border-border rounded-xl shadow-xl overflow-hidden z-50"
+                  className="absolute bottom-full left-0 mb-2 w-72 md:w-80 max-h-64 md:max-h-80 bg-background/98 backdrop-blur-md border border-border rounded-lg md:rounded-xl shadow-xl overflow-hidden z-50"
                 >
-                  <div className="p-3 border-b border-border bg-background/50">
-                    <h3 className="text-sm font-semibold text-foreground">Choose an emoji</h3>
+                  <div className="p-2 md:p-3 border-b border-border bg-background/50">
+                    <h3 className="text-xs md:text-sm font-semibold text-foreground">Choose an emoji</h3>
                   </div>
-                  <div className="overflow-y-auto max-h-64 p-3">
+                  <div className="overflow-y-auto max-h-56 md:max-h-64 p-2 md:p-3">
                     {Object.entries(EMOJI_CATEGORIES).map(([category, emojis]) => (
-                      <div key={category} className="mb-4">
-                        <div className="text-xs font-semibold text-muted-foreground mb-2 px-1 uppercase tracking-wide">
+                      <div key={category} className="mb-3 md:mb-4">
+                        <div className="text-xs font-semibold text-muted-foreground mb-1 md:mb-2 px-1 uppercase tracking-wide">
                           {category}
                         </div>
                         <div className="grid grid-cols-8 gap-1">
@@ -897,7 +917,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                             <button
                               key={emoji}
                               onClick={() => insertEmoji(emoji)}
-                              className="p-2 rounded-lg hover:bg-accent/20 transition-all duration-150 text-xl hover:scale-110 active:scale-95"
+                              className="p-1.5 md:p-2 rounded-md md:rounded-lg hover:bg-accent/20 transition-all duration-150 text-lg md:text-xl hover:scale-110 active:scale-95"
                               title={`Add ${emoji}`}
                             >
                               {emoji}
@@ -917,9 +937,9 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
               aria-label="Attach file"
               title="Attach file"
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-full p-3 bg-accent/20 hover:bg-accent/30 transition-colors"
+              className="rounded-full p-2 md:p-3 bg-accent/20 hover:bg-accent/30 transition-colors flex-shrink-0"
             >
-              <Paperclip className="h-6 w-6" />
+              <Paperclip className="h-5 w-5 md:h-6 md:w-6" />
             </button>
             
             {/* Voice message button */}
@@ -928,14 +948,14 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
               aria-label={recording ? "Stop recording" : "Voice note"}
               title={recording ? "Stop recording" : "Voice note"}
               onClick={recording ? stopVoice : startVoice}
-              className={`rounded-full p-3 text-white transition-all ${
+              className={`rounded-full p-2 md:p-3 text-white transition-all flex-shrink-0 ${
                 recording 
                   ? "bg-red-500 hover:bg-red-600 animate-pulse" 
                   : "hover:opacity-80"
               }`}
               style={!recording ? { backgroundColor: theme.accent } : undefined}
             >
-              {recording ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
+              {recording ? <MicOff className="h-5 w-5 md:h-6 md:w-6" /> : <Mic className="h-5 w-5 md:h-6 md:w-6" />}
             </button>
             
             {/* Hidden file input */}
