@@ -135,9 +135,9 @@ export default function MessageBubble({ message, isOwn, onReact, onReply }: Prop
         )}
       </div>
 
-      {/* Action buttons with enhanced visibility */}
+      {/* Action buttons with enhanced visibility - positioned on top */}
       {hover && (
-        <div className={`absolute top-0 ${isOwn ? 'left-0 -translate-x-full' : 'right-0 translate-x-full'} flex items-center gap-1 pl-2 pr-2`}>
+        <div className={`absolute -top-8 ${isOwn ? 'right-2' : 'left-2'} flex items-center gap-1 z-10`}>
           <button
             onClick={() => setShowReactions(!showReactions)}
             className="p-1.5 rounded-full bg-white/95 dark:bg-slate-800/95 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-lg transition-all duration-200 text-sm border border-slate-200/60 dark:border-slate-700/60 backdrop-blur-sm hover:scale-105"
@@ -155,9 +155,9 @@ export default function MessageBubble({ message, isOwn, onReact, onReply }: Prop
         </div>
       )}
 
-      {/* Reaction picker with enhanced styling */}
+      {/* Reaction picker with enhanced styling - positioned above message */}
       {showReactions && (
-        <div className={`absolute top-8 ${isOwn ? 'left-0 -translate-x-full' : 'right-0 translate-x-full'} bg-white/98 dark:bg-slate-800/98 border border-slate-200/80 dark:border-slate-700/80 shadow-xl rounded-lg p-2 flex gap-1 z-50 reaction-picker backdrop-blur-md`}>
+        <div className={`absolute -top-16 ${isOwn ? 'right-2' : 'left-2'} bg-white/98 dark:bg-slate-800/98 border border-slate-200/80 dark:border-slate-700/80 shadow-xl rounded-lg p-2 flex gap-1 z-50 reaction-picker backdrop-blur-md`}>
           {QUICK_REACTIONS.map((emoji) => (
             <button
               key={emoji}

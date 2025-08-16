@@ -673,7 +673,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
             </div>
           )}
           {messages.map((m: Message) => (
-            <div key={m.id} className="message-container">
+            <div key={m.id} className="message-container pt-10 first:pt-4">
               <MessageBubble 
                 message={m} 
                 isOwn={m.userId === currentUserId}
