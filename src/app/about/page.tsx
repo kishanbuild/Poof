@@ -1,9 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Home, Mail, Smile } from "lucide-react";
+import { ChevronLeft, Smile } from "lucide-react";
 import Link from "next/link";
 
 const Page = () => {
-  const devId = "user_2ZIRRRajBpJNA7AWVOftSjo84gM";
   return (
     <div className="min-h-screen flex flex-col max-w-6xl items-center py-12 px-3 mx-auto">
       <h1 className="text-5xl md:text-7xl font-semibold tracking-tighter">
@@ -34,9 +33,8 @@ const Page = () => {
           How its made ? ⚡
         </h2>
         <p className="text-sm md:text-lg">
-          - The whole project is made with latest Next.JS 14 , a fullstack
-          javascript framework. <br />
-          - We have used Mongo DB as our database with Prisma ORM.
+          - The whole project is built with Next.js 15 App Router and React. <br />
+          - Rooms run on an ephemeral WebSocket (ws) server with automatic idle cleanup — no permanent message database.
           <br />
           - Anonymous usage: current version removed third-party auth for a simpler experience.
           <br />
@@ -67,7 +65,7 @@ const Page = () => {
       </div>
       <Button
         variant="secondary"
-        className="sm:fixed top-10 left-20 underline"
+        className="mt-6 sm:mt-0 sm:fixed top-10 left-20 underline"
         asChild
       >
         <Link href={"/"}>

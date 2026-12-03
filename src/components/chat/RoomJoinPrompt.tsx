@@ -1,6 +1,7 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { vibeThemes } from "@/lib/chat/theme";
+import { sanitizeDisplayName, sanitizeRoomCode } from "@/lib/security";
 import { toast } from "sonner";
 import { saveUserSession, getSavedUserPreferences } from "@/lib/session";
 import { ArrowLeft } from "lucide-react";
@@ -24,18 +25,11 @@ export default function RoomJoinPrompt({ roomId, onJoinSuccess }: RoomJoinPrompt
   const theme = vibeThemes[vibe] || vibeThemes['💬'];
   const accent = theme.accent;
 
-  useEffect(() => {
-    const { name: savedName, avatar: savedAvatar } = getSavedUserPreferences();
-    if (savedName) setName(savedName);
-    if (savedAvatar) setAvatar(savedAvatar);
-    
-    // Try to get the room's existing vibe
-    checkRoomVibe();
-  }, [roomId]);
-
-  async function checkRoomVibe() {
+  const checkRoomVibe = useCallback(async () => {
+    const safeRoom = sanitizeRoomCode(roomId);
+    if (!safeRoom) return;
     try {
-      const response = await fetch(`/api/chat/room?roomCode=${roomId}`);
+      const response = await fetch(`/api/chat/room?roomCode=${encodeURIComponent(safeRoom)}`);
       if (response.ok) {
         const data = await response.json();
         if (data.room?.vibe) {
@@ -45,21 +39,28 @@ export default function RoomJoinPrompt({ roomId, onJoinSuccess }: RoomJoinPrompt
     } catch (error) {
       console.error("Error checking room vibe:", error);
     }
-  }
+  }, [roomId]);
+
+  useEffect(() => {
+    const { name: savedName, avatar: savedAvatar } = getSavedUserPreferences();
+    if (savedName) setName(savedName);
+    if (savedAvatar) setAvatar(savedAvatar);
+    checkRoomVibe();
+  }, [checkRoomVibe]);
 
   async function joinRoom() {
-    const effectiveName = name.trim() || "Anonymous";
-    
-    if (!effectiveName || effectiveName === "Anonymous") {
+    if (!name.trim()) {
       toast.error("Please enter your name to join the room");
       return;
     }
+    const effectiveName = sanitizeDisplayName(name);
+    const safeRoom = sanitizeRoomCode(roomId) || roomId;
 
     setLoading(true);
     
     try {
       // Check if room exists and get its vibe
-      const response = await fetch(`/api/chat/room?roomCode=${roomId}`);
+      const response = await fetch(`/api/chat/room?roomCode=${encodeURIComponent(safeRoom)}`);
       let roomVibe = vibe;
       
       if (response.ok) {
@@ -77,7 +78,7 @@ export default function RoomJoinPrompt({ roomId, onJoinSuccess }: RoomJoinPrompt
         name: effectiveName,
         avatar,
         vibe: roomVibe,
-        roomId
+        roomId: safeRoom
       });
       
       // Small delay to ensure session is saved
@@ -95,7 +96,7 @@ export default function RoomJoinPrompt({ roomId, onJoinSuccess }: RoomJoinPrompt
         name: effectiveName,
         avatar,
         vibe,
-        roomId
+        roomId: safeRoom
       });
       
       // Small delay to ensure session is saved

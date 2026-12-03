@@ -140,7 +140,7 @@ function makeWaveWallpaper(colorHex: string): string {
   const fill = encodeURIComponent(colorHex);
   const svg = `<?xml version='1.0' encoding='UTF-8'?>
   <svg xmlns='http://www.w3.org/2000/svg' width='640' height='200' viewBox='0 0 64 20'>
-    <defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='${colorHex}' stop-opacity='0.08'/><stop offset='1' stop-color='${colorHex}' stop-opacity='0.03'/></linearGradient></defs>
+    <defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='${fill}' stop-opacity='0.08'/><stop offset='1' stop-color='${fill}' stop-opacity='0.03'/></linearGradient></defs>
     <path fill='url(#g)' d='M0 9 C8 6 16 10 24 9 C32 8 40 12 48 9 C56 6 64 10 64 10 L64 20 L0 20 Z'/>
   </svg>`;
   return `url("data:image/svg+xml;utf8,${svg}")`;

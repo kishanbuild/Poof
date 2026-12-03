@@ -1,295 +1,407 @@
-import { WebSocketServer, WebSocket } from 'ws';
-import { randomUUID } from 'crypto';
-// Lazy-load Prisma to avoid requiring it before env is ready
-// Optional persistence via Prisma; disabled when PERSIST_CHAT!=='true'
-const PERSIST = process.env.PERSIST_CHAT === 'true';
-let prisma: any = null;
-async function getPrisma(){
-  if(!PERSIST) return null;
-  if(prisma) return prisma;
-  const mod = await import('./src/lib/db/prisma');
-  prisma = (mod as any).default;
-  return prisma;
+import { createServer } from "http";
+import { randomUUID } from "crypto";
+import { WebSocketServer, WebSocket, type RawData } from "ws";
+import {
+  getSafeUrl,
+  isOriginAllowed,
+  sanitizeDisplayName,
+  sanitizeFileDisplayName,
+  sanitizeRoomCode,
+  sanitizeVibe,
+} from "./src/lib/security";
+
+interface Client {
+  socket: WebSocket;
+  room: string;
+  id: string;
+  name: string;
+  avatar?: string;
+  isTyping: boolean;
+  isRecording: boolean;
 }
 
-interface Client { socket: WebSocket; room: string; id: string; name: string; avatar?: string }
-interface FileAttachment { id?: string; name: string; size: number; type: string; url: string; thumbnail?: string }
-interface ChatMessage { id: string; room: string; userId: string; name: string; message: string; timestamp: Date; reactions: Record<string,string[]>; userAvatar?: string; type?: 'text'|'image'|'video'|'file'|'voice'; attachments?: FileAttachment[]; replyTo?: { messageId: string; message: string; name: string } }
-interface RoomState { messages: ChatMessage[]; users: Set<string>; vibe?: string }
+interface FileAttachment {
+  id?: string;
+  name: string;
+  size: number;
+  type: string;
+  url: string;
+  thumbnail?: string;
+}
 
-const PORT = parseInt(process.env.PORT || process.env.WS_PORT || '5051',10);
+interface ChatMessage {
+  id: string;
+  room: string;
+  userId: string;
+  name: string;
+  message: string;
+  timestamp: Date;
+  reactions: Record<string, string[]>;
+  userAvatar?: string;
+  type?: "text" | "image" | "video" | "file" | "voice";
+  attachments?: FileAttachment[];
+  replyTo?: { messageId: string; message: string; name: string };
+}
 
-// Create HTTP server that handles both WebSocket upgrades and health checks
-import { createServer } from 'http';
-const server = createServer((req, res) => {
-  if (req.url === '/health') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ 
-      status: 'healthy', 
-      clients: clients.length, 
-      rooms: rooms.size,
-      uptime: process.uptime(),
-      timestamp: new Date().toISOString()
-    }));
-  } else {
-    res.writeHead(404, { 'Content-Type': 'text/plain' });
-    res.end('Not Found');
-  }
-});
+interface RoomState {
+  messages: ChatMessage[];
+  users: Set<string>;
+  vibe?: string;
+  cleanupTimer?: NodeJS.Timeout;
+}
 
-// Attach WebSocket server to the HTTP server
-const wss = new WebSocketServer({ server });
+const PORT = parseInt(process.env.PORT || process.env.WS_PORT || "5051", 10);
+const MAX_ROOM_MESSAGES = 200;
+const MAX_MESSAGE_LENGTH = 2000;
+const CLEANUP_DELAY_MS = 10 * 60 * 1000;
+
 const clients: Client[] = [];
 const rooms: Map<string, RoomState> = new Map();
 
-function broadcast(room: string, data: any, exclude?: string){
-  const payload = JSON.stringify(data);
-  clients.forEach(c=> { if(c.room===room && c.id!==exclude) { try{ c.socket.send(payload); }catch{} } });
+const server = createServer((req, res) => {
+  if (req.url === "/health") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        status: "healthy",
+        clients: clients.length,
+        rooms: rooms.size,
+        uptime: process.uptime(),
+        timestamp: new Date().toISOString(),
+      })
+    );
+  } else {
+    res.writeHead(404, { "Content-Type": "text/plain" });
+    res.end("Not Found");
+  }
+});
+
+const wss = new WebSocketServer({
+  server,
+  maxPayload: 64 * 1024,
+  verifyClient: ({ origin }, done) => {
+    if (!isOriginAllowed(origin, process.env.CORS_ORIGINS)) {
+      done(false, 403, "Forbidden origin");
+      return;
+    }
+    done(true);
+  },
+});
+
+function serializeRoomUsers(roomState: RoomState) {
+  return Array.from(roomState.users).map((id) => {
+    const client = clients.find((c) => c.id === id);
+    return {
+      id,
+      name: client?.name || "User",
+      isTyping: client?.isTyping || false,
+      isRecording: client?.isRecording || false,
+      avatar: client?.avatar,
+    };
+  });
 }
 
-wss.on('connection', (socket: WebSocket) => {
-  let self: Client | null = null;
-  socket.on('message', (raw: import('ws').RawData) => {
-    let msg: any; try { msg = JSON.parse(raw.toString()); } catch { return; }
-    
-    if (msg.type === 'join') {
-      const { roomId, name, avatar, roomVibe } = msg.payload;
-      self = { socket, room: roomId, id: randomUUID(), name: name || 'Anonymous', avatar };
-      clients.push(self);
-      
-      if (!rooms.has(roomId)) {
-        rooms.set(roomId, { messages: [], users: new Set(), vibe: roomVibe });
+function broadcast(room: string, data: unknown, exclude?: string) {
+  const payload = JSON.stringify(data);
+  clients.forEach((c) => {
+    if (c.room === room && c.id !== exclude && c.socket.readyState === WebSocket.OPEN) {
+      try {
+        c.socket.send(payload);
+      } catch {
+        // Ignore stale socket errors
       }
-      
-      const state = rooms.get(roomId)!; 
-      state.users.add(self.id);
-      
-      // Only update room vibe if it's not already set (first user sets the vibe)
-      if (!state.vibe && roomVibe) {
-        state.vibe = roomVibe;
-      }
-      
-      (async () => {
-        try {
-          const p = await getPrisma();
-          if(p){
-            // Check if room exists and get its current vibe
-            const existingRoom = await p.room.findUnique({
-              where: { code: roomId }
-            });
-            
-            if (existingRoom) {
-              // Room exists, use its vibe (don't override with new user's vibe)
-              state.vibe = existingRoom.vibe || state.vibe;
-            } else {
-              // New room, create with the vibe from the first user
-              await p.room.create({
-                data: { 
-                  code: roomId, 
-                  vibe: roomVibe || '💬' // default vibe if none provided
-                }
-              });
-              state.vibe = roomVibe || '💬';
-            }
-            
-            const persisted = await p.chatMessage.findMany({ 
-              where: { room: { code: roomId } }, 
-              orderBy: { createdAt: 'desc' }, 
-              take: 100 
-            });
-            
-            const mapped: ChatMessage[] = persisted.reverse().map((msg: any) => ({ 
-              id: msg.id, 
-              room: roomId, 
-              userId: msg.userId, 
-              name: msg.userName, 
-              message: msg.body, 
-              timestamp: msg.createdAt, 
-              reactions: (msg.reactions as Record<string, string[]>) || {}, 
-              userAvatar: msg.userAvatar || undefined, 
-              type: (msg.type as any) || 'text', 
-              attachments: (msg.attachments as any) || [],
-              replyTo: (msg.replyTo as any) || undefined
-            }));
-            
-            const existing = new Set(state.messages.map(m => m.id));
-            state.messages = [...mapped.filter(m => !existing.has(m.id)), ...state.messages];
-          }
-        } catch (err) {
-          console.error('[WS] join error', err);
-        } finally {
-          // Send room data to the joining user with the room's persistent vibe
-          socket.send(JSON.stringify({ 
-            type: 'roomData', 
-            payload: { 
-              messages: state.messages, 
-              users: Array.from(state.users).map(id => ({ 
-                id, 
-                name: clients.find(c => c.id === id)?.name || 'User', 
-                isTyping: false, 
-                avatar: clients.find(c => c.id === id)?.avatar 
-              })), 
-              yourUserId: self!.id, 
-              roomVibe: state.vibe // This is the persistent room vibe
-            } 
-          }));
-          
-          broadcast(roomId, { 
-            type: 'userJoined', 
-            payload: { 
-              user: { id: self!.id, name: self!.name, avatar: self!.avatar }, 
-              users: Array.from(state.users).map(id => ({ 
-                id, 
-                name: clients.find(c => c.id === id)?.name || 'User', 
-                isTyping: false, 
-                avatar: clients.find(c => c.id === id)?.avatar 
-              })),
-              roomVibe: state.vibe // Broadcast the room vibe to all users
-            } 
-          }, self!.id);
-        }
-      })();
-      return;
-    }
-    if (!self) return;
-    if (msg.type === 'chat') {
-      const state = rooms.get(self.room); 
-      if (!state) return;
-      
-      (async () => {
-        try {
-          const p = await getPrisma();
-          if(p){
-            const dbRoom = await p.room.findUnique({ where: { code: self!.room } });
-            if (!dbRoom) return;
-            
-            const created = await p.chatMessage.create({ 
-              data: { 
-                roomId: dbRoom.id, 
-                body: msg.payload.message, 
-                userId: self!.id, 
-                userName: self!.name, 
-                userAvatar: self!.avatar || null, 
-                reactions: {}, 
-                type: 'text', 
-                attachments: [],
-                replyTo: msg.payload.replyTo || null
-              } 
-            });
-            
-            const newMsg: ChatMessage = { 
-              id: created.id, 
-              room: self!.room, 
-              userId: self!.id, 
-              name: self!.name, 
-              message: msg.payload.message, 
-              timestamp: created.createdAt, 
-              reactions: {}, 
-              userAvatar: self!.avatar, 
-              type: 'text', 
-              attachments: [],
-              replyTo: msg.payload.replyTo || undefined
-            };
-            
-            state.messages.push(newMsg);
-            // Broadcast to all users in the room (including sender for confirmation)
-            const payload = JSON.stringify({ type: 'chat', payload: newMsg });
-            clients.forEach(c => {
-              if (c.room === self!.room) {
-                try { c.socket.send(payload); } catch {}
-              }
-            });
-            return;
-          }
-        } catch (err) { 
-          console.error('[WS] chat error', err); 
-        }
-        
-        // No persistence fallback
-        const newMsg: ChatMessage = { 
-          id: randomUUID(), 
-          room: self!.room, 
-          userId: self!.id, 
-          name: self!.name, 
-          message: msg.payload.message, 
-          timestamp: new Date(), 
-          reactions: {}, 
-          userAvatar: self!.avatar, 
-          type: 'text', 
-          attachments: [],
-          replyTo: msg.payload.replyTo || undefined
-        };
-        
-        state.messages.push(newMsg);
-        // Broadcast to all users in the room (including sender for confirmation)
-        const fallbackPayload = JSON.stringify({ type: 'chat', payload: newMsg });
-        clients.forEach(c => {
-          if (c.room === self!.room) {
-            try { c.socket.send(fallbackPayload); } catch {}
-          }
-        });
-      })();
-      return;
-    }
-    if (msg.type === 'file') {
-      const state = rooms.get(self.room); if (!state) return;
-  const att = msg.payload.attachment as FileAttachment | undefined;
-      if (!att) return;
-  const inferredType: 'image'|'video'|'file'|'voice' = att.type?.startsWith('image') ? 'image' : att.type?.startsWith('video') ? 'video' : att.type?.startsWith('audio') ? 'voice' : 'file';
-      (async () => {
-        try {
-          const p = await getPrisma();
-          if(p){
-            const dbRoom = await p.room.findUnique({ where: { code: self!.room } });
-            if (!dbRoom) return;
-            const created = await p.chatMessage.create({ data: { roomId: dbRoom.id, body: att.name, userId: self!.id, userName: self!.name, userAvatar: self!.avatar || null, reactions: {}, type: inferredType, attachments: [att] } });
-            const newMsg: ChatMessage = { id: created.id, room: self!.room, userId: self!.id, name: self!.name, message: att.name, timestamp: created.createdAt, reactions: {}, userAvatar: self!.avatar, type: inferredType, attachments: [att] };
-            state.messages.push(newMsg);
-            broadcast(self!.room, { type: 'chat', payload: newMsg });
-            return;
-          }
-        } catch (err) { console.error('[WS] file error', err); }
-        const newMsg: ChatMessage = { id: randomUUID(), room: self!.room, userId: self!.id, name: self!.name, message: att.name, timestamp: new Date(), reactions: {}, userAvatar: self!.avatar, type: inferredType, attachments: [att] };
-        state.messages.push(newMsg);
-        broadcast(self!.room, { type: 'chat', payload: newMsg });
-      })();
-      return;
-    }
-    if (msg.type === 'reaction') {
-      const state = rooms.get(self.room); if (!state) return; const { messageId, emoji } = msg.payload;
-      const target = state.messages.find(m => m.id === messageId); if (!target || !self) return;
-      target.reactions[emoji] = target.reactions[emoji] || [];
-  if (!self) return;
-  const selfId = self.id;
-  if (!target.reactions[emoji].includes(selfId)) target.reactions[emoji].push(selfId); else target.reactions[emoji] = target.reactions[emoji].filter(x => x !== selfId);
-      broadcast(self.room, { type: 'reactionUpdate', payload: { messageId, reactions: target.reactions } });
-  (async () => { const p = await getPrisma(); if(p){ try { await p.chatMessage.update({ where: { id: messageId }, data: { reactions: target.reactions } }); } catch { /* ignore */ } } })();
-      return;
     }
   });
-  socket.on('close', ()=> {
-    if(self){
-      const room = rooms.get(self.room); if(room){ room.users.delete(self.id); }
-      broadcast(self.room, { type:'userLeft', payload:{ user:{ id:self.id, name:self.name }, users: room ? Array.from(room.users).map(id=>({ id, name: clients.find(c=>c.id===id)?.name||'User', isTyping:false, avatar: clients.find(c=>c.id===id)?.avatar })) : [] } }, self.id);
-      const idx = clients.findIndex(c=>c===self); if(idx>-1) clients.splice(idx,1);
+}
+
+function pushRoomMessage(state: RoomState, msg: ChatMessage) {
+  state.messages.push(msg);
+  if (state.messages.length > MAX_ROOM_MESSAGES) {
+    state.messages.splice(0, state.messages.length - MAX_ROOM_MESSAGES);
+  }
+}
+
+wss.on("connection", (socket: WebSocket) => {
+  let self: Client | null = null;
+
+  socket.on("message", (raw: RawData) => {
+    let msg: { type?: unknown; payload?: Record<string, unknown> };
+    try {
+      msg = JSON.parse(raw.toString()) as {
+        type?: unknown;
+        payload?: Record<string, unknown>;
+      };
+    } catch {
+      return;
+    }
+
+    const payload = msg?.payload || {};
+
+    if (msg.type === "join") {
+      const roomId = sanitizeRoomCode(payload.roomId);
+      if (!roomId) {
+        socket.send(
+          JSON.stringify({
+            type: "error",
+            payload: { message: "Invalid room code." },
+          })
+        );
+        return;
+      }
+
+      const requestedVibe = sanitizeVibe(payload.roomVibe);
+      self = {
+        socket,
+        room: roomId,
+        id: randomUUID(),
+        name: sanitizeDisplayName(payload.name),
+        avatar:
+          typeof payload.avatar === "string" ? payload.avatar.slice(0, 8) : "😊",
+        isTyping: false,
+        isRecording: false,
+      };
+      clients.push(self);
+
+      if (!rooms.has(roomId)) {
+        rooms.set(roomId, {
+          messages: [],
+          users: new Set(),
+          vibe: requestedVibe,
+        });
+      }
+
+      const state = rooms.get(roomId)!;
+      if (state.cleanupTimer) {
+        clearTimeout(state.cleanupTimer);
+        state.cleanupTimer = undefined;
+      }
+
+      state.users.add(self.id);
+      if (!state.vibe && payload.roomVibe) {
+        state.vibe = requestedVibe;
+      }
+
+      socket.send(
+        JSON.stringify({
+          type: "roomData",
+          payload: {
+            messages: state.messages,
+            users: serializeRoomUsers(state),
+            yourUserId: self.id,
+            roomVibe: state.vibe || "💬",
+          },
+        })
+      );
+
+      broadcast(
+        roomId,
+        {
+          type: "userJoined",
+          payload: {
+            user: { id: self.id, name: self.name, avatar: self.avatar },
+            users: serializeRoomUsers(state),
+            roomVibe: state.vibe || "💬",
+          },
+        },
+        self.id
+      );
+      return;
+    }
+
+    if (!self) return;
+    const state = rooms.get(self.room);
+    if (!state) return;
+
+    if (msg.type === "chat") {
+      const text =
+        typeof payload.message === "string" ? payload.message.trim() : "";
+      if (!text || text.length > MAX_MESSAGE_LENGTH) return;
+
+      const rawReply = payload.replyTo as
+        | { messageId?: unknown; message?: unknown; name?: unknown }
+        | undefined;
+      const replyTo =
+        rawReply &&
+        typeof rawReply.messageId === "string" &&
+        typeof rawReply.message === "string"
+          ? {
+              messageId: rawReply.messageId.slice(0, 64),
+              message: rawReply.message.slice(0, 240),
+              name: sanitizeDisplayName(rawReply.name),
+            }
+          : undefined;
+
+      const newMsg: ChatMessage = {
+        id: randomUUID(),
+        room: self.room,
+        userId: self.id,
+        name: self.name,
+        message: text,
+        timestamp: new Date(),
+        reactions: {},
+        userAvatar: self.avatar,
+        type: "text",
+        attachments: [],
+        replyTo,
+      };
+
+      pushRoomMessage(state, newMsg);
+      broadcast(self.room, { type: "chat", payload: newMsg });
+      return;
+    }
+
+    if (msg.type === "file") {
+      const att = payload.attachment as
+        | {
+            id?: unknown;
+            name?: unknown;
+            size?: unknown;
+            type?: unknown;
+            url?: unknown;
+          }
+        | undefined;
+      if (!att) return;
+
+      const safeUrl = getSafeUrl(att.url);
+      if (!safeUrl) return;
+
+      const mime = typeof att.type === "string" ? att.type.toLowerCase() : "";
+      const inferredType: ChatMessage["type"] = mime.startsWith("image")
+        ? "image"
+        : mime.startsWith("video")
+        ? "video"
+        : mime.startsWith("audio")
+        ? "voice"
+        : "file";
+
+      const safeAtt: FileAttachment = {
+        id: typeof att.id === "string" ? att.id.slice(0, 64) : randomUUID(),
+        name: sanitizeFileDisplayName(att.name),
+        size: typeof att.size === "number" && att.size >= 0 ? att.size : 0,
+        type: mime,
+        url: safeUrl,
+      };
+
+      const newMsg: ChatMessage = {
+        id: randomUUID(),
+        room: self.room,
+        userId: self.id,
+        name: self.name,
+        message: safeAtt.name,
+        timestamp: new Date(),
+        reactions: {},
+        userAvatar: self.avatar,
+        type: inferredType,
+        attachments: [safeAtt],
+      };
+
+      pushRoomMessage(state, newMsg);
+      broadcast(self.room, { type: "chat", payload: newMsg });
+      return;
+    }
+
+    if (msg.type === "reaction") {
+      const messageId =
+        typeof payload.messageId === "string" ? payload.messageId : "";
+      const emoji =
+        typeof payload.emoji === "string" ? payload.emoji.slice(0, 8) : "";
+      if (!messageId || !emoji) return;
+
+      const target = state.messages.find((m) => m.id === messageId);
+      if (!target) return;
+
+      const existing = target.reactions[emoji] || [];
+      if (existing.includes(self.id)) {
+        const next = existing.filter((x) => x !== self!.id);
+        if (next.length === 0) {
+          delete target.reactions[emoji];
+        } else {
+          target.reactions[emoji] = next;
+        }
+      } else {
+        target.reactions[emoji] = [...existing, self.id];
+      }
+
+      broadcast(self.room, {
+        type: "reactionUpdate",
+        payload: { messageId, reactions: target.reactions },
+      });
+      return;
+    }
+
+    if (msg.type === "typing") {
+      const isTyping = Boolean(payload.isTyping);
+      self.isTyping = isTyping;
+      broadcast(
+        self.room,
+        {
+          type: "userTyping",
+          payload: { userId: self.id, name: self.name, isTyping },
+        },
+        self.id
+      );
+      return;
+    }
+
+    if (msg.type === "recording") {
+      const isRecording = Boolean(payload.isRecording);
+      self.isRecording = isRecording;
+      broadcast(
+        self.room,
+        {
+          type: "userRecording",
+          payload: { userId: self.id, name: self.name, isRecording },
+        },
+        self.id
+      );
+    }
+  });
+
+  socket.on("close", () => {
+    if (!self) return;
+    const closedClient = self;
+    const room = rooms.get(closedClient.room);
+    const idx = clients.findIndex((c) => c === closedClient);
+    if (idx > -1) clients.splice(idx, 1);
+
+    if (room) {
+      room.users.delete(closedClient.id);
+      broadcast(
+        closedClient.room,
+        {
+          type: "userLeft",
+          payload: {
+            user: { id: closedClient.id, name: closedClient.name },
+            users: serializeRoomUsers(room),
+          },
+        },
+        closedClient.id
+      );
+
+      if (room.users.size === 0) {
+        room.cleanupTimer = setTimeout(() => {
+          const current = rooms.get(closedClient.room);
+          if (current && current.users.size === 0) {
+            rooms.delete(closedClient.room);
+          }
+        }, CLEANUP_DELAY_MS);
+      }
     }
   });
 });
 
 console.log(`[WS] Server running on port ${PORT}`);
 
-// Start the combined HTTP+WebSocket server
 server.listen(PORT, () => {
   console.log(`[HTTP+WS] Server listening on port ${PORT}`);
   console.log(`[HEALTH] Health check available at http://localhost:${PORT}/health`);
 });
 
-// Graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('[WS] Graceful shutdown initiated');
+process.on("SIGTERM", () => {
+  console.log("[WS] Graceful shutdown initiated");
   wss.close(() => {
     server.close(() => {
-      console.log('[WS] Server closed');
+      console.log("[WS] Server closed");
       process.exit(0);
     });
   });

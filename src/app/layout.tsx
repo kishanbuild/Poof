@@ -6,17 +6,17 @@ import { funnel } from "@/lib/font";
 export const metadata: Metadata = {
   title: "VibeRoom",
   description: "Send Anonymous Messages to your Friends!🤩",
-  metadataBase: new URL("https://viberoom.vercel.app"),
+  metadataBase: new URL("https://viberoom-ai.vercel.app"),
   authors: [
     {
       name: "Kishan Patel",
-      url: "https://github.com/Kishan_Patel_dev",
+      url: "https://github.com/thekishandev",
     },
   ],
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://viberoom.vercel.app",
+    url: "https://viberoom-ai.vercel.app",
     title: "VibeRoom",
   },
   manifest: "/manifest.json",
@@ -40,7 +40,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className={funnel.className}>
         <ThemeProvider attribute="class" defaultTheme="light">
             {children}

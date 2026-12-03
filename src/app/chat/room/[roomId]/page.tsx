@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation';
 import MessageBubble from '@/components/chat/MessageBubble';
 import RoomJoinPrompt from '@/components/chat/RoomJoinPrompt';
 import { Message, RoomUser, WebSocketMessage } from '@/lib/chat/types';
-import { vibeThemes, hexToRgba } from '@/lib/chat/theme';
-import { Paperclip, Share2, ArrowLeft, Mic, MicOff, Smile } from 'lucide-react';
-import { getUserSession, clearUserSession } from '@/lib/session';
+import { vibeThemes } from '@/lib/chat/theme';
+import { MAX_UPLOAD_BYTES } from '@/lib/security';
+import { Paperclip, Share2, ArrowLeft, Mic, MicOff, Smile, Send } from 'lucide-react';
+import { getUserSession } from '@/lib/session';
 import React from 'react';
 
 // Emoji categories for the picker
@@ -146,7 +147,17 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const emojiPickerRef = useRef<HTMLDivElement | null>(null);
-  
+  const currentUserIdRef = useRef('');
+  const currentRoomVibeRef = useRef('💬');
+
+  useEffect(() => {
+    currentUserIdRef.current = currentUserId;
+  }, [currentUserId]);
+
+  useEffect(() => {
+    currentRoomVibeRef.current = currentRoomVibe;
+  }, [currentRoomVibe]);
+
   const userSession = getUserSession();
   
   // Set up vibe from session when available
@@ -178,18 +189,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
     };
   }, [showEmojiPicker]);
   
-  // Clear session when tab/window is closed
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      clearUserSession();
-    };
-    
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-    };
-  }, []);
+  // Keep tab-scoped session intact across reloads (sessionStorage auto-clears when tab closes)
   
   // Main WebSocket connection useEffect
   useEffect(() => {
@@ -231,7 +231,15 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         return;
       }
       
-      const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:5051';
+      const isLocalHost =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+      const envWsUrl = process.env.NEXT_PUBLIC_WS_URL?.trim();
+      const wsUrl = isLocalHost
+        ? envWsUrl && /^wss?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(envWsUrl)
+          ? envWsUrl
+          : `ws://${window.location.hostname}:5051`
+        : envWsUrl || 'ws://localhost:5051';
       console.log("🔌 Connecting to WebSocket:", wsUrl);
       
       try {
@@ -323,7 +331,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 });
                 
                 // Show notification for new messages from others (no sound for messages)
-                if (notificationsEnabled && data.payload.userId !== currentUserId) {
+                if (notificationsEnabled && data.payload.userId !== currentUserIdRef.current) {
                   showMessageNotification(data.payload.name, data.payload.message, roomId);
                 }
                 break; 
@@ -331,7 +339,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
               
               case 'userJoined':
                 setUsers(data.payload.users as RoomUser[]);
-                if (data.payload.roomVibe && data.payload.roomVibe !== currentRoomVibe) {
+                if (data.payload.roomVibe && data.payload.roomVibe !== currentRoomVibeRef.current) {
                   setCurrentRoomVibe(data.payload.roomVibe as string);
                 }
                 toast.success(`${data.payload.user.name} joined the room`, { icon: '👋' });
@@ -423,7 +431,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
               // Handle incoming typing/recording messages from other users
               case 'typing':
                 console.log(`📨 Received typing indicator from user ${data.payload.userId}: ${data.payload.isTyping ? 'started' : 'stopped'} typing`);
-                if (data.payload.userId !== currentUserId) {
+                if (data.payload.userId !== currentUserIdRef.current) {
                   setRoster(prev => prev.map(user => 
                     user.id === data.payload.userId 
                       ? { 
@@ -438,7 +446,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 
               case 'recording':
                 console.log(`📨 Received recording indicator from user ${data.payload.userId}: ${data.payload.isRecording ? 'started' : 'stopped'} recording`);
-                if (data.payload.userId !== currentUserId) {
+                if (data.payload.userId !== currentUserIdRef.current) {
                   setRoster(prev => prev.map(user => 
                     user.id === data.payload.userId 
                       ? { 
@@ -535,7 +543,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         clearTimeout(typingTimeoutRef.current);
       }
     };
-  }, [roomId]);
+  }, [roomId, notificationsEnabled, soundEnabled]);
   
   // Show rejoin interface if no valid session for this room
   const currentUserSession = getUserSession();
@@ -612,27 +620,37 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
 
   // Notification utility functions
   function showMessageNotification(senderName: string, message: string, rId: string) {
-    if (typeof window === 'undefined') return;
-    if (Notification && Notification.permission === 'granted') {
+    if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
+    if (Notification.permission === 'granted') {
       new Notification(`${senderName} in room ${rId}`, { body: message });
     }
   }
 
   function showUserJoinedNotification(userName: string, rId: string) {
-    if (Notification && Notification.permission === 'granted') {
+    if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
+    if (Notification.permission === 'granted') {
       new Notification(`${userName} joined`, { body: `Room ${rId}` });
     }
   }
 
   function showUserLeftNotification(userName: string, rId: string) {
-    if (Notification && Notification.permission === 'granted') {
+    if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
+    if (Notification.permission === 'granted') {
       new Notification(`${userName} left`, { body: `Room ${rId}` });
     }
   }
 
   // File upload functionality
   async function uploadFile(file: File) {
-    if (!socket) return;
+    if (!socket) {
+      toast.error('Connect to the room before uploading files');
+      return;
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      toast.error('File exceeds the 10 MB upload limit');
+      return;
+    }
     
     const form = new FormData();
     form.append('roomCode', roomId);
@@ -650,7 +668,8 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
           socket.send(JSON.stringify({ type: 'file', payload: { attachment } }));
         }
       } else {
-        toast.error('Failed to upload file');
+        const err = await res.json().catch(() => null);
+        toast.error(err?.error || 'Failed to upload file');
       }
     } catch (error) {
       console.error('Upload error:', error);
@@ -1247,7 +1266,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                 onKeyDown={handleKeyDown}
                 placeholder={replyingTo ? `Reply to ${replyingTo.name}...` : "Type a message..."}
                 rows={1}
-                className="w-full resize-none leading-6 max-h-32 md:max-h-44 focus:ring-0 text-sm md:text-base lg:text-lg placeholder:text-sm md:placeholder:text-base lg:placeholder:text-lg"
+                className="w-full resize-none bg-transparent outline-none focus:outline-none focus:ring-0 leading-6 max-h-32 md:max-h-44 text-sm md:text-base lg:text-lg placeholder:text-sm md:placeholder:text-base lg:placeholder:text-lg"
               />
               
               {/* Emoji Picker - positioned above the emoji button with mobile adjustments */}
@@ -1295,6 +1314,19 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
               <Paperclip className="h-5 w-5 md:h-6 md:w-6" />
             </button>
             
+            {/* Send message button */}
+            <button
+              type="button"
+              aria-label="Send message"
+              title="Send message"
+              disabled={!text.trim()}
+              onClick={send}
+              className="rounded-full p-2 md:p-3 text-white transition-all flex-shrink-0 disabled:opacity-40 hover:opacity-90"
+              style={{ backgroundColor: theme.accent }}
+            >
+              <Send className="h-5 w-5 md:h-6 md:w-6" />
+            </button>
+
             {/* Voice message button */}
             <button
               type="button"

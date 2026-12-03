@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { vibeThemes } from "@/lib/chat/theme";
+import { sanitizeDisplayName, sanitizeRoomCode } from "@/lib/security";
 import { toast } from "sonner";
 import { saveUserSession, getSavedUserPreferences, createRoomUrl } from "@/lib/session";
 
@@ -47,9 +48,18 @@ function CreateRoomContent() {
     if (savedAvatar) setAvatar(savedAvatar);
     
     // Handle join room from URL parameter
-    const joinRoomId = searchParams.get('join');
+    const joinRoomId = sanitizeRoomCode(searchParams.get('join'));
     if (joinRoomId) {
       setRoom(joinRoomId);
+      fetch(`/api/chat/room?roomCode=${encodeURIComponent(joinRoomId)}`)
+        .then(async (res) => {
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data.room?.vibe) {
+            setVibe(data.room.vibe);
+          }
+        })
+        .catch(() => null);
       toast.info(`Ready to join room ${joinRoomId}! Enter your name and click "Join Room".`, {
         icon: '🚀',
         duration: 4000
@@ -61,57 +71,71 @@ function CreateRoomContent() {
     return Math.floor(10000 + Math.random() * 90000).toString();
   }
 
-  function go(roomId: string, effectiveName: string) {
+  async function persistRoomVibe(roomId: string, selectedVibe: string) {
+    try {
+      await fetch('/api/chat/room', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomCode: roomId, vibe: selectedVibe }),
+      });
+    } catch {
+      // Non-fatal; WebSocket join will also sync the room vibe
+    }
+  }
+
+  function go(roomId: string, effectiveName: string, selectedVibe = vibe) {
     saveUserSession({
       name: effectiveName,
       avatar,
-      vibe,
+      vibe: selectedVibe,
       roomId
     });
     router.push(createRoomUrl(roomId));
   }
 
-  function createAndJoin() {
-    const effectiveName = name.trim() || "Anonymous";
+  async function createAndJoin() {
+    const effectiveName = sanitizeDisplayName(name);
     const roomId = generateRoomId();
     setRoom(roomId);
-    go(roomId, effectiveName);
+    await persistRoomVibe(roomId, vibe);
+    go(roomId, effectiveName, vibe);
   }
 
   async function joinExisting() {
-    const roomId = room.trim();
+    const roomId = sanitizeRoomCode(room);
     if (!roomId) {
-      toast.error("Please enter a Room ID to join");
+      toast.error("Please enter a valid 3-32 character Room ID to join");
       roomInputRef.current?.focus();
       return;
     }
     
-    const effectiveName = name.trim() || "Anonymous";
+    const effectiveName = sanitizeDisplayName(name);
     
     try {
-      const response = await fetch(`/api/chat/room?roomCode=${roomId}`);
+      const response = await fetch(`/api/chat/room?roomCode=${encodeURIComponent(roomId)}`);
       
       if (response.ok) {
         const data = await response.json();
-        const roomVibe = data.room?.vibe;
+        const roomVibe = data.room?.vibe || vibe;
         
-        if (roomVibe && roomVibe !== vibe) {
+        if (roomVibe !== vibe) {
           toast.info(`Joining room with ${roomVibe} vibe`);
           setVibe(roomVibe);
         }
         
-        go(roomId, effectiveName);
+        go(roomId, effectiveName, roomVibe);
       } else if (response.status === 404) {
+        await persistRoomVibe(roomId, vibe);
         toast.success("Creating new room with your selected vibe");
-        go(roomId, effectiveName);
+        go(roomId, effectiveName, vibe);
       } else {
         toast.error("Failed to check room. Trying to join anyway...");
-        go(roomId, effectiveName);
+        go(roomId, effectiveName, vibe);
       }
     } catch (error) {
       console.error("Error checking room:", error);
       toast.error("Failed to check room. Trying to join anyway...");
-      go(roomId, effectiveName);
+      go(roomId, effectiveName, vibe);
     }
   }
 
@@ -226,6 +250,8 @@ function CreateRoomContent() {
               }}
               value={room}
               onChange={(e) => setRoom(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && room.trim()) joinExisting(); }}
+              maxLength={32}
               placeholder="Enter room ID to join"
               ref={roomInputRef}
             />

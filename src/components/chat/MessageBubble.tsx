@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Message, FileAttachment } from '@/lib/chat/types';
+import { getSafeUrl } from '@/lib/security';
 
 interface Props { 
   message: Message; 
@@ -13,11 +14,23 @@ interface Props {
 const QUICK_REACTIONS = ['❤️', '👍', '👎', '😂', '😮', '😢', '😡', '🔥'];
 
 function linkify(text: string){
-  const urlRegex = /(https?:\/\/[^\s]+)/g;
-  const parts = text.split(urlRegex);
+  const parts = text.split(/(https?:\/\/[^\s]+)/g);
   return parts.map((part, i) => {
-    if (urlRegex.test(part)) {
-      return <a key={i} href={part} target="_blank" rel="noreferrer" className="text-blue-500 underline break-all">{part}</a>;
+    if (/^https?:\/\/[^\s]+$/.test(part)) {
+      const safe = getSafeUrl(part);
+      if (safe) {
+        return (
+          <a
+            key={i}
+            href={safe}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-600 dark:text-sky-300 underline break-all"
+          >
+            {part}
+          </a>
+        );
+      }
     }
     return <span key={i}>{part}</span>;
   });
@@ -73,7 +86,7 @@ export default function MessageBubble({ message, isOwn, onReact, onReply }: Prop
         </div>
         
         {message.message && (
-          <div className={`whitespace-pre-wrap break-words leading-relaxed text-sm md:text-base lg:text-lg ${isOwn ? 'text-white' : 'text-slate-900 dark:text-slate-100'}`}>
+          <div className={`whitespace-pre-wrap break-words leading-relaxed text-sm md:text-base lg:text-lg ${isOwn ? 'text-white [&_a]:text-green-50' : 'text-slate-900 dark:text-slate-100'}`}>
             {linkify(message.message)}
           </div>
         )}
@@ -81,21 +94,23 @@ export default function MessageBubble({ message, isOwn, onReact, onReply }: Prop
         {attachments.length > 0 && (
           <div className="mt-2 space-y-2">
             {attachments.map((att) => {
+              const safeUrl = getSafeUrl(att.url);
+              if (!safeUrl) return null;
               const isImage = att.type?.startsWith('image');
               const isVideo = att.type?.startsWith('video');
               const isAudio = att.type?.startsWith('audio') || message.type === 'voice';
               return (
-                <div key={att.id || att.url} className={`overflow-hidden rounded-lg border ${
+                <div key={att.id || safeUrl} className={`overflow-hidden rounded-lg border ${
                   isOwn ? 'border-green-300/30' : 'border-slate-200/60 dark:border-slate-600/60'
                 }`}>
                   {isImage ? (
-                    <Image src={att.url} alt={att.name} width={600} height={400} className="h-auto w-full object-cover" />
+                    <Image src={safeUrl} alt={att.name} width={600} height={400} unoptimized className="h-auto w-full object-cover" />
                   ) : isVideo ? (
-                    <video src={att.url} controls className="w-full rounded-md" />
+                    <video src={safeUrl} controls className="w-full rounded-md" />
                   ) : isAudio ? (
-                    <audio src={att.url} controls className="w-full" />
+                    <audio src={safeUrl} controls className="w-full" />
                   ) : (
-                    <a href={att.url} target="_blank" rel="noreferrer" className={`block p-3 underline break-all ${
+                    <a href={safeUrl} target="_blank" rel="noopener noreferrer" className={`block p-3 underline break-all ${
                       isOwn ? 'text-green-50 hover:text-white' : 'text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300'
                     }`}>
                       {att.name} ({Math.round((att.size||0)/1024)} KB)
@@ -108,9 +123,11 @@ export default function MessageBubble({ message, isOwn, onReact, onReply }: Prop
         )}
         
         {/* Reactions display with enhanced visibility */}
-        {Object.keys(message.reactions || {}).length > 0 && (
+        {Object.entries(message.reactions || {}).some(([, users]) => users.length > 0) && (
           <div className="flex gap-1 mt-2 flex-wrap">
-            {Object.entries(message.reactions).map(([emoji, users]) => (
+            {Object.entries(message.reactions)
+              .filter(([, users]) => users.length > 0)
+              .map(([emoji, users]) => (
               <button
                 key={emoji}
                 onClick={() => handleReaction(emoji)}

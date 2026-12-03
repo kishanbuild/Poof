@@ -1,50 +1,78 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { promises as fs } from 'fs';
-import path from 'path';
-import crypto from 'crypto';
-// import prisma from '@/lib/db/prisma';  // Removed for frontend-only deployment
-const PERSIST = process.env.PERSIST_CHAT === 'true';
+import { NextRequest, NextResponse } from "next/server";
+import { promises as fs } from "fs";
+import path from "path";
+import {
+  createRateLimiter,
+  generateSafeUploadName,
+  getClientIp,
+  MAX_UPLOAD_BYTES,
+  resolveSafeUploadExtension,
+  sanitizeDisplayName,
+  sanitizeFileDisplayName,
+  sanitizeRoomCode,
+} from "@/lib/security";
 
-export const runtime = 'nodejs';
+export const runtime = "nodejs";
 
-// POST multipart/form-data: roomCode, userId, userName, userAvatar?, file (single)
-export async function POST(req: NextRequest){
+const checkUploadLimit = createRateLimiter(20, 60_000);
+
+// POST multipart/form-data: roomCode, userId, userName, file (single)
+export async function POST(req: NextRequest) {
   try {
+    const clientIp = getClientIp(req.headers);
+    if (!checkUploadLimit(clientIp)) {
+      return NextResponse.json(
+        { error: "Upload rate limit exceeded. Please wait a minute." },
+        { status: 429 }
+      );
+    }
+
     const formData = await req.formData();
-    const roomCode = formData.get('roomCode')?.toString();
-    const userId = formData.get('userId')?.toString();
-    const userName = formData.get('userName')?.toString();
-    const userAvatar = formData.get('userAvatar')?.toString();
-    const file = formData.get('file') as File | null;
-    if(!roomCode || !userId || !userName || !file){
-      return NextResponse.json({ error: 'roomCode,userId,userName,file required' }, { status:400 });
-    }
-    // Ensure room
-    let room: any = null;
-    if(PERSIST){
-      // Database operations not available in frontend-only deployment
-      room = { id: '1', code: roomCode };
+    const roomCode = sanitizeRoomCode(formData.get("roomCode")?.toString());
+    const userId = formData.get("userId")?.toString().trim();
+    const userName = sanitizeDisplayName(formData.get("userName")?.toString());
+    const file = formData.get("file") as File | null;
+
+    if (!roomCode || !userId || !file) {
+      return NextResponse.json(
+        { error: "Valid roomCode, userId, and file are required" },
+        { status: 400 }
+      );
     }
 
-  const arrayBuffer = await file.arrayBuffer();
-  const buffer = new Uint8Array(arrayBuffer);
-    const ext = path.extname(file.name) || '';
-    const filename = crypto.randomUUID() + ext;
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads');
+    if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: "File exceeds maximum allowed size of 10 MB" },
+        { status: 413 }
+      );
+    }
+
+    const safeExt = resolveSafeUploadExtension(file.type);
+    if (!safeExt) {
+      return NextResponse.json(
+        { error: `Unsupported or restricted file type: ${file.type || "unknown"}` },
+        { status: 415 }
+      );
+    }
+
+    const buffer = new Uint8Array(await file.arrayBuffer());
+    const filename = generateSafeUploadName(safeExt);
+    const uploadDir = path.join(process.cwd(), "public", "uploads");
     await fs.mkdir(uploadDir, { recursive: true });
-  await fs.writeFile(path.join(uploadDir, filename), buffer);
+    await fs.writeFile(path.join(uploadDir, filename), buffer);
 
-  const attachment = { name: file.name, size: file.size, type: file.type, url: `/uploads/${filename}` };
-  const inferredType = file.type.startsWith('image') ? 'image' : file.type.startsWith('video') ? 'video' : file.type.startsWith('audio') ? 'voice' : 'file';
+    const safeName = sanitizeFileDisplayName(file.name);
+    const attachment = {
+      name: safeName,
+      size: file.size,
+      type: file.type,
+      url: `/uploads/${filename}`,
+      uploadedBy: userName,
+    };
 
-    if(PERSIST && room){
-      // Database operations not available in frontend-only deployment
-      const message = { id: crypto.randomUUID(), roomId: room.id, body: file.name, userId, userName, type: inferredType, attachments: [attachment] };
-      return NextResponse.json({ message, attachment });
-    }
     return NextResponse.json({ attachment });
-  } catch(e){
-    console.error(e);
-    return NextResponse.json({ error: 'upload failed' }, { status:500 });
+  } catch (e) {
+    console.error("[API] upload error:", e);
+    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
   }
 }
