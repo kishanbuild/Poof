@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="public/Hero.png" alt="VibeRoom — Anonymous Real-Time Chat Rooms" width="100%" />
-
 # VibeRoom
 
 **Anonymous, ephemeral real-time chat rooms with 13 custom vibe themes, live typing & voice indicators, safe media sharing, and automatic room purge.**
