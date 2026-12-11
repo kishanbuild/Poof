@@ -54,13 +54,13 @@ export default function Hero({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => v
               no accounts · no logs · no cap
             </span>
           </motion.div>
-          <h1 className="font-display text-[clamp(3.7rem,7vw,6.4rem)] font-extrabold leading-[0.88] tracking-[-0.065em] text-[#17131f]">
+          <h1 className="font-display text-[clamp(3.7rem,7vw,6.4rem)] font-extrabold leading-[0.88] tracking-[-0.065em] text-[#171717]">
             <span className="block">Say it.</span>
-                <span className="block">Share it.</span>
-                <span className="relative mt-2 inline-block -rotate-1 rounded-[16px] border-[3px] border-[#171717] bg-[#8b5cf6] px-4 pb-2 pt-1 text-white shadow-[7px_7px_0_#171717]">
-                  Then, poof.
-                  <span className="absolute -right-5 -top-6 text-4xl text-[#ff82c8] sticker-text">✦</span>
-              </span>
+            <span className="block">Share it.</span>
+            <span className="relative mt-2 inline-block -rotate-1 rounded-[16px] border-[3px] border-[#171717] bg-[#8b5cf6] px-4 pb-2 pt-1 text-white shadow-[7px_7px_0_#171717]">
+              Then, poof.
+              <span className="absolute -right-5 -top-6 text-4xl text-[#ff82c8] sticker-text">✦</span>
+            </span>
           </h1>
           <motion.p initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65, duration: 0.65 }} className="mt-8 max-w-[590px] text-base font-medium leading-7 text-[#17131f]/65 sm:text-lg sm:leading-8">
             Private rooms for your people. Drop the memes, videos and 2 a.m. thoughts—then leave without leaving a trace. When everyone’s out, <strong className="font-extrabold text-[#17131f]">the whole chat disappears.</strong>
@@ -69,10 +69,10 @@ export default function Hero({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => v
             <button
               type="button"
               onClick={() => onOpenRoom("create")}
-              className="group flex items-center justify-center gap-2 rounded-2xl border-2 border-[#17131f] bg-[#17131f] px-6 py-4 font-display text-base font-extrabold text-white shadow-[6px_6px_0_#8b5cf6] transition-all hover:translate-x-1 hover:translate-y-1 hover:shadow-[2px_2px_0_#8b5cf6]"
+              className="group flex items-center justify-center gap-2 rounded-2xl border-2 border-[#171717] bg-[#171717] px-6 py-4 font-display text-base font-extrabold text-white shadow-[6px_6px_0_#8b5cf6] transition-all hover:translate-x-1 hover:translate-y-1 hover:shadow-[2px_2px_0_#8b5cf6]"
             >
               <Plus size={20} strokeWidth={3} />
-              Start a secret room
+              Create a room
               <ArrowRight size={18} strokeWidth={2.8} className="transition-transform group-hover:translate-x-1" />
             </button>
             <button

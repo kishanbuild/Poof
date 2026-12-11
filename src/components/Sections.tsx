@@ -340,14 +340,17 @@ export function Steps({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => void }) 
       <div className="relative mx-auto max-w-5xl">
         <SectionTitle kicker="From zero to secret room" title={<>Three steps.<br />No tutorial <span className="text-white">needed.</span></>} />
         <div className="mt-14 grid gap-5 lg:grid-cols-3">
-          {steps.map((step, index) => (
-            <Reveal key={step.number} delay={index * 0.12} rotate={index === 1 ? 1.5 : -1.5}>
-              <article className="relative flex h-full min-h-[340px] flex-col rounded-[2rem] border-[3px] border-[#17131f] bg-[#f6f2e9] p-7 shadow-[6px_6px_0_#17131f]">
-                <div className="flex items-center justify-between"><span className="font-display text-6xl tracking-[-0.06em] text-[#7b4dff]">{step.number}</span>{index === 0 ? <MousePointer2 className="h-7 w-7" /> : index === 1 ? <Copy className="h-7 w-7" /> : <Zap className="h-7 w-7" />}</div>
-                <h3 className="mt-8 font-display text-3xl font-extrabold leading-[0.92] tracking-[-0.04em]">{step.title}</h3><p className="mt-4 text-sm font-medium leading-relaxed text-[#625b68] sm:text-base">{step.copy}</p><span className="mt-auto pt-7 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#7b4dff]">{step.note}</span>
-              </article>
-            </Reveal>
-          ))}
+          {steps.map((step, index) => {
+            const stepBgs = ["bg-[#ceff4a]", "bg-[#ffd84d]", "bg-[#74dcff]"];
+            return (
+              <Reveal key={step.number} delay={index * 0.12} rotate={index === 1 ? 1.5 : -1.5}>
+                <article className={cn("relative flex h-full min-h-[340px] flex-col rounded-[2rem] border-[3px] border-[#17131f] p-7 shadow-[6px_6px_0_#17131f]", stepBgs[index % stepBgs.length])}>
+                  <div className="flex items-center justify-between"><span className="font-display text-6xl font-extrabold tracking-[-0.06em] text-[#17131f]">{step.number}</span>{index === 0 ? <MousePointer2 className="h-7 w-7" /> : index === 1 ? <Copy className="h-7 w-7" /> : <Zap className="h-7 w-7" />}</div>
+                  <h3 className="mt-8 font-display text-3xl font-extrabold leading-[0.92] tracking-[-0.04em]">{step.title}</h3><p className="mt-4 text-sm font-medium leading-relaxed text-[#17131f]/75 sm:text-base">{step.copy}</p><span className="mt-auto pt-7 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#17131f]">{step.note}</span>
+                </article>
+              </Reveal>
+            );
+          })}
         </div>
         <Reveal delay={0.25} className="mt-10 flex justify-center"><button type="button" onClick={() => onOpenRoom("create")} className="chunky-button bg-[#dfff57] px-7 py-4 text-base shadow-[6px_6px_0_#17131f] hover:shadow-[2px_2px_0_#17131f]">Okay, make my room<ArrowRight className="h-5 w-5" /></button></Reveal>
       </div>
@@ -364,11 +367,12 @@ export function FAQ() {
         <div className="space-y-3">
           {faqs.map((faq, index) => {
             const expanded = open === index;
+            const faqColors = ["bg-[#ffd84d]", "bg-[#74dcff]", "bg-[#ff82c8]", "bg-[#ceff4a]"];
             return (
               <Reveal key={faq.question} delay={index * 0.04}>
-                <article className={cn("overflow-hidden rounded-2xl border-2 border-[#17131f] transition-colors", expanded ? "bg-[#dfff57] shadow-[4px_4px_0_#17131f]" : "bg-white")}>
-                  <button type="button" onClick={() => setOpen(expanded ? -1 : index)} className="flex w-full items-center justify-between gap-4 p-5 text-left sm:p-6" aria-expanded={expanded}><span className="flex items-center gap-4"><span className="font-mono text-[10px] font-bold text-[#7b4dff]">0{index + 1}</span><span className="font-display text-lg font-extrabold leading-tight tracking-[-0.02em] sm:text-xl">{faq.question}</span></span><motion.span animate={{ rotate: expanded ? 180 : 0 }} className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#17131f]"><ChevronDown className="h-4 w-4" /></motion.span></button>
-                  <AnimatePresence initial={false}>{expanded && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}><p className="px-5 pb-6 pl-[3.75rem] text-sm font-medium leading-relaxed text-[#514a57] sm:px-6 sm:pb-7 sm:pl-[4.25rem] sm:text-base">{faq.answer}</p></motion.div>}</AnimatePresence>
+                <article className={cn("overflow-hidden rounded-2xl border-2 border-[#17131f] transition-colors", expanded ? "bg-[#8b5cf6] text-white shadow-[4px_4px_0_#17131f]" : faqColors[index % faqColors.length])}>
+                  <button type="button" onClick={() => setOpen(expanded ? -1 : index)} className="flex w-full items-center justify-between gap-4 p-5 text-left sm:p-6" aria-expanded={expanded}><span className="flex items-center gap-4"><span className={cn("font-mono text-[10px] font-bold", expanded ? "text-[#ceff4a]" : "text-[#17131f]")}>0{index + 1}</span><span className="font-display text-lg font-extrabold leading-tight tracking-[-0.02em] sm:text-xl">{faq.question}</span></span><motion.span animate={{ rotate: expanded ? 180 : 0 }} className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full border-2", expanded ? "border-white text-white" : "border-[#17131f] bg-white text-[#17131f]")}><ChevronDown className="h-4 w-4" /></motion.span></button>
+                  <AnimatePresence initial={false}>{expanded && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}><p className="px-5 pb-6 pl-[3.75rem] text-sm font-medium leading-relaxed text-white/85 sm:px-6 sm:pb-7 sm:pl-[4.25rem] sm:text-base">{faq.answer}</p></motion.div>}</AnimatePresence>
                 </article>
               </Reveal>
             );
