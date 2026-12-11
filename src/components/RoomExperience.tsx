@@ -309,8 +309,8 @@ function EndScreen({ error, reason, onRetry, onClose }: { error?: string; reason
         <h1 className="mt-4 font-display text-[clamp(4.5rem,12vw,9rem)] font-extrabold leading-[0.88] tracking-[-0.065em]">{error ? "BRB?" : "Poof!"}</h1>
         <p className="mx-auto mt-6 max-w-lg text-base font-semibold leading-relaxed sm:text-lg">{error || reason}</p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <button type="button" onClick={onRetry} className="chunky-button justify-center bg-[#7b4dff] text-white">{error ? "Try again" : "Start fresh"}<ArrowRight className="h-5 w-5" /></button>
-          <button type="button" onClick={onClose} className="chunky-button justify-center bg-white">Back to the site</button>
+          <button type="button" onClick={onRetry} className="chunky-button justify-center bg-[#7b4dff] px-6 py-4 text-[15px] text-white shadow-[5px_5px_0_#17131f]">{error ? "Try again" : "Start fresh"}<ArrowRight className="h-5 w-5" /></button>
+          <button type="button" onClick={onClose} className="chunky-button justify-center bg-white px-6 py-4 text-[15px] shadow-[5px_5px_0_#17131f]">Back to the site</button>
         </div>
         {!error && <p className="mt-6 font-mono text-xs uppercase tracking-wider">Not cached. Not saved. Not our business.</p>}
       </motion.div>
@@ -637,7 +637,7 @@ export default function RoomExperience({
               <label className="mt-6 block"><span className="form-label">Image, GIF, or video URL</span><input autoFocus value={linkUrl} onChange={(event) => setLinkUrl(event.target.value)} placeholder="https://example.com/meme.gif" className="pop-input" type="url" required /></label>
               <fieldset className="mt-5"><legend className="form-label">What is it?</legend><div className="grid grid-cols-3 gap-2">{(["image", "gif", "video"] as const).map((kind) => <button type="button" key={kind} onClick={() => setLinkKind(kind)} className={cn("flex items-center justify-center gap-2 rounded-xl border-2 px-3 py-3 text-xs font-extrabold uppercase", linkKind === kind ? "border-[#17131f] bg-[#dfff57] shadow-[2px_2px_0_#17131f]" : "border-[#c9c1ce] bg-white")}>{kind === "image" ? <ImageIcon className="h-4 w-4" /> : kind === "gif" ? <FileImage className="h-4 w-4" /> : <Film className="h-4 w-4" />}{kind}</button>)}</div></fieldset>
               <p className="mt-4 text-xs leading-relaxed text-[#746e7c]">Use a direct media file URL, not a social post or webpage. The other site must allow your browser to load it.</p>
-              <button type="submit" className="chunky-button mt-5 w-full justify-center bg-[#7b4dff] text-white"><Plus className="h-5 w-5" />Attach media</button>
+              <button type="submit" className="chunky-button mt-5 w-full justify-center bg-[#7b4dff] px-6 py-4 text-[15px] text-white shadow-[4px_4px_0_#17131f]"><Plus className="h-5 w-5" />Attach media</button>
             </motion.form>
           </motion.div>
         )}
@@ -650,7 +650,7 @@ export default function RoomExperience({
               <Trash2 className="mx-auto h-10 w-10" />
               <h2 id="wipe-title" className="mt-4 font-display text-4xl uppercase leading-none tracking-[-0.045em]">Make it all poof?</h2>
               <p className="mt-4 text-sm font-semibold leading-relaxed">This closes the room and deletes every message and attachment for everyone. There is no undo. That’s the point.</p>
-              <div className="mt-7 grid gap-3 sm:grid-cols-2"><button type="button" autoFocus onClick={() => setWipeConfirm(false)} className="chunky-button justify-center bg-white">Keep chatting</button><button type="button" onClick={() => { setWipeConfirm(false); room.leaveAndWipe(); }} className="chunky-button justify-center bg-[#17131f] text-white">Yes, wipe it</button></div>
+              <div className="mt-7 grid gap-3 sm:grid-cols-2"><button type="button" autoFocus onClick={() => setWipeConfirm(false)} className="chunky-button w-full justify-center bg-white px-5 py-3.5 text-sm shadow-[4px_4px_0_#17131f]">Keep chatting</button><button type="button" onClick={() => { setWipeConfirm(false); room.leaveAndWipe(); }} className="chunky-button w-full justify-center bg-[#17131f] px-5 py-3.5 text-sm text-white shadow-[4px_4px_0_#dfff57]">Yes, wipe it</button></div>
             </motion.div>
           </motion.div>
         )}
