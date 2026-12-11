@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.svg" alt="POOF! Logo" width="220" />
+</p>
+
 # POOF!
 
 [![React](https://img.shields.io/badge/React-19.2-087ea4?style=for-the-badge&logo=react)](https://react.dev)
@@ -10,6 +14,24 @@
 **Private, temporary group chat rooms. Share messages, photos, memes, GIFs, and videos—then wipe everything when you leave.**
 
 No accounts, no login walls, and no server-side message archive. Rooms run peer-to-peer between browsers using WebRTC (`PeerJS`) with an automatic `BroadcastChannel` fast-path for tabs in the same browser.
+
+---
+
+## Showcase
+
+<p align="center">
+  <img src="public/showcase.png" alt="POOF! Product Showcase — Hero, Features, Create/Join Room, and Live P2P Chat" width="100%" />
+</p>
+
+### Screenshots
+
+| Landing Hero | Bento Features |
+| :---: | :---: |
+| <img src="public/hero.png" alt="POOF! Landing Hero with animated live chat preview" width="100%" /> | <img src="public/features.png" alt="POOF! Bento Features Grid" width="100%" /> |
+
+| How It Works | Create / Join Room | Live P2P Chat Room |
+| :---: | :---: | :---: |
+| <img src="public/process.png" alt="POOF! 3-Step Flow" width="100%" /> | <img src="public/createjoinroom.png" alt="POOF! Create or Join Room Launcher" width="100%" /> | <img src="public/chatinterface.png" alt="POOF! Live Ephemeral P2P Chat Interface" width="100%" /> |
 
 ---
 
