@@ -1,0 +1,232 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  --font-hand: "Caveat", cursive;
+}
+
+:root {
+  font-family: "Space Grotesk", sans-serif;
+  color: #17131f;
+  background: #f6f2e9;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: "Space Grotesk", sans-serif;
+  overflow-x: hidden;
+}
+
+button,
+a,
+input,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: #ff78b7;
+  color: #17131f;
+}
+
+:focus-visible {
+  outline: 3px solid #7b4dff;
+  outline-offset: 3px;
+}
+
+.font-display {
+  font-family: "Bricolage Grotesque", sans-serif;
+}
+
+h1, h2, h3, .font-display {
+  font-family: "Bricolage Grotesque", sans-serif;
+}
+
+.chunky-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  border: 2px solid #17131f;
+  border-radius: 999px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.chunky-button:hover {
+  transform: translateY(-3px);
+}
+
+.chunky-button:active {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0 #17131f;
+}
+
+.icon-button {
+  display: grid;
+  width: 2.65rem;
+  height: 2.65rem;
+  place-items: center;
+  border: 2px solid #17131f;
+  border-radius: 999px;
+  background: #fff;
+  color: #17131f;
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.icon-button:hover {
+  transform: rotate(5deg);
+  background: #dfff57;
+}
+
+.icon-button svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 3px solid #17131f;
+  border-radius: 9999px;
+  padding: 0.375rem 1rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1.25;
+  box-shadow: 3px 3px 0 #17131f;
+  transform: rotate(-2deg);
+}
+
+.chat-dots {
+  background-image: radial-gradient(rgba(18, 13, 31, 0.18) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+
+.animate-floaty {
+  animation: floaty 5s ease-in-out infinite;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.pop-input {
+  width: 100%;
+  border: 2px solid #17131f;
+  border-radius: 0.85rem;
+  background: #fff;
+  padding: 0.9rem 1rem;
+  color: #17131f;
+  font-size: 1rem;
+  font-weight: 600;
+  outline: none;
+  transition: box-shadow 180ms ease, transform 180ms ease;
+}
+
+.pop-input:focus {
+  box-shadow: 4px 4px 0 #7b4dff;
+  transform: translateY(-1px);
+}
+
+.pop-input::placeholder {
+  color: #9b939f;
+  font-weight: 500;
+}
+
+.pop-grid {
+  background-image:
+    linear-gradient(rgba(23, 19, 31, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(23, 19, 31, 0.09) 1px, transparent 1px);
+  background-size: 42px 42px;
+}
+
+.pop-grid-dark {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.13) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.ticker-track {
+  animation: ticker 24s linear infinite;
+}
+
+@keyframes ticker {
+  to { transform: translateX(-50%); }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #7b4dff #ede7dc;
+}
+
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #ede7dc;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid #ede7dc;
+  border-radius: 999px;
+  background: #7b4dff;
+}
+
+@media (max-width: 380px) {
+  .eyebrow {
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .ticker-track { animation: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
