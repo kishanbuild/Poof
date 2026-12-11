@@ -159,6 +159,15 @@ npm run preview
 
 ---
 
+## Built By
+
+**Built by Kishan Patel**
+
+[![Follow on X](https://img.shields.io/badge/Follow_on_X-@kishanbuild-17131f?style=for-the-badge&logo=x)](https://x.com/kishanbuild)
+[![GitHub](https://img.shields.io/badge/GitHub-kishanbuild-7b4dff?style=for-the-badge&logo=github)](https://github.com/kishanbuild/)
+
+---
+
 ## License
 
 MIT — see [LICENSE](./LICENSE) for details.

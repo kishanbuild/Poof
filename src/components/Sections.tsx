@@ -401,11 +401,43 @@ export function Footer({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => void })
     <footer className="bg-[#17131f] px-5 pb-8 pt-14 text-white sm:px-8 lg:px-12">
       <div className="mx-auto max-w-5xl">
         <div className="grid gap-10 border-b border-white/15 pb-12 md:grid-cols-2 lg:grid-cols-4">
-          <div className="lg:col-span-2"><Logo light /><p className="mt-5 max-w-sm text-sm font-medium leading-relaxed text-white/55">Private, temporary rooms for your people and their media. Built to forget on purpose.</p><button type="button" onClick={() => onOpenRoom("create")} className="mt-6 flex items-center gap-2 text-sm font-extrabold text-[#dfff57] hover:underline">Make a room<ArrowUpRight className="h-4 w-4" /></button></div>
-          <div><p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">Explore</p><div className="mt-4 flex flex-col items-start gap-3 text-sm font-semibold"><a href="#how" className="hover:text-[#dfff57]">The disappearing act</a><a href="#inside" className="hover:text-[#dfff57]">Inside the room</a><a href="#privacy" className="hover:text-[#dfff57]">Privacy, plainly</a><a href="#faq" className="hover:text-[#dfff57]">FAQ</a></div></div>
-          <div><p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">Room controls</p><div className="mt-4 flex flex-col items-start gap-3 text-sm font-semibold"><button type="button" onClick={() => onOpenRoom("create")} className="hover:text-[#dfff57]">Create a room</button><button type="button" onClick={() => onOpenRoom("join")} className="hover:text-[#dfff57]">Join with a code</button><a href="https://peerjs.com/" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 hover:text-[#dfff57]">Powered by PeerJS<ArrowUpRight className="h-3.5 w-3.5" /></a><a href="https://www.pexels.com/" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 hover:text-[#dfff57]">Media via Pexels<ArrowUpRight className="h-3.5 w-3.5" /></a></div></div>
+          <div className="lg:col-span-2">
+            <Logo light />
+            <p className="mt-5 max-w-sm text-sm font-medium leading-relaxed text-white/55">Private, temporary rooms for your people and their media. Built to forget on purpose.</p>
+            <button type="button" onClick={() => onOpenRoom("create")} className="mt-6 flex items-center gap-2 text-sm font-extrabold text-[#dfff57] hover:underline">Make a room<ArrowUpRight className="h-4 w-4" /></button>
+          </div>
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">Explore</p>
+            <div className="mt-4 flex flex-col items-start gap-3 text-sm font-semibold">
+              <a href="#how" className="hover:text-[#dfff57]">The disappearing act</a>
+              <a href="#inside" className="hover:text-[#dfff57]">Inside the room</a>
+              <a href="#privacy" className="hover:text-[#dfff57]">Privacy, plainly</a>
+              <a href="#faq" className="hover:text-[#dfff57]">FAQ</a>
+            </div>
+          </div>
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">Built by Kishan Patel</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a
+                href="https://x.com/kishanbuild"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-white/25 bg-white/10 px-4 py-2.5 font-display text-sm font-extrabold text-white shadow-[4px_4px_0_#7b4dff] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:border-[#dfff57] hover:bg-[#dfff57] hover:text-[#17131f] hover:shadow-[2px_2px_0_#7b4dff]"
+              >
+                Follow on X<ArrowUpRight className="h-4 w-4" />
+              </a>
+              <a
+                href="https://github.com/kishanbuild/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-white/25 bg-white/10 px-4 py-2.5 font-display text-sm font-extrabold text-white shadow-[4px_4px_0_#ff78b7] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:border-[#ff78b7] hover:bg-[#ff78b7] hover:text-[#17131f] hover:shadow-[2px_2px_0_#17131f]"
+              >
+                GitHub<ArrowUpRight className="h-4 w-4" />
+              </a>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-3 pt-7 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-white/35 sm:flex-row sm:items-center sm:justify-between"><p>© {new Date().getFullYear()} POOF · Built to forget</p><p>Concept demo · No message storage · Public signaling</p></div>
+        <div className="flex flex-col gap-3 pt-7 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-white/35 sm:flex-row sm:items-center sm:justify-between"><p>© {new Date().getFullYear()} POOF · Built by Kishan Patel</p><p>No message storage · Public signaling</p></div>
       </div>
     </footer>
   );
