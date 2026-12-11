@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowDown, ArrowRight, ArrowUpRight, Image as ImageIcon, Plus, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
 import type { RoomMode } from "../lib/roomTypes";
 import ChatMock from "./ChatMock";
 
@@ -32,24 +32,18 @@ export default function Hero({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => v
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
   const copyY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : -100]);
   const copyOpacity = useTransform(scrollYProgress, [0, 0.85], [1, reduceMotion ? 1 : 0.1]);
-  const phoneY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 210]);
-  const phoneScale = useTransform(scrollYProgress, [0, 1], [1, reduceMotion ? 1 : 0.7]);
-  const phoneRotate = useTransform(scrollYProgress, [0, 1], [-3, reduceMotion ? -3 : 9]);
-  const backdropScale = useTransform(scrollYProgress, [0, 1], [1, reduceMotion ? 1 : 1.35]);
+  const phoneY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 120]);
+  const phoneScale = useTransform(scrollYProgress, [0, 1], [1, reduceMotion ? 1 : 0.88]);
+  const phoneRotate = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 4]);
 
   return (
-    <section ref={sectionRef} className="relative min-h-[100svh] overflow-hidden border-b-2 border-[#17131f] bg-[#f6f2e9] pt-28 lg:min-h-[940px] lg:pt-32">
-      <div className="pop-grid pointer-events-none absolute inset-0 opacity-45" />
-      <motion.div style={{ scale: backdropScale }} className="pointer-events-none absolute -left-36 top-20 h-[32rem] w-[32rem] rounded-full bg-[#dfff57] blur-[1px]" />
-      <motion.div
-        aria-hidden="true"
-        animate={reduceMotion ? undefined : { x: [0, 30, -10, 0], y: [0, -20, 20, 0], rotate: [0, 8, 0] }}
-        transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-        className="pointer-events-none absolute -right-24 top-16 h-72 w-72 rounded-[42%_58%_67%_33%/45%_36%_64%_55%] bg-[#ff78b7]"
-      />
-      <div className="pointer-events-none absolute bottom-[4%] left-[42%] hidden h-20 w-20 rotate-12 border-2 border-[#17131f] bg-[#82d9ff] lg:block" />
+    <section ref={sectionRef} className="relative overflow-hidden border-b-2 border-[#17131f] bg-[#f7f5ee] pb-24 pt-[132px] sm:pb-28 sm:pt-[148px] lg:pb-32 lg:pt-[156px]">
+      <div className="pop-grid pointer-events-none absolute inset-0 opacity-55" />
+      <div className="pointer-events-none absolute left-[3%] top-[19%] hidden text-4xl text-[#8b5cf6] lg:block">✦</div>
+      <div className="pointer-events-none absolute right-[3%] top-[15%] hidden text-5xl text-[#ff82c8] lg:block">✳</div>
+      <div className="pointer-events-none absolute bottom-16 left-[46%] hidden h-5 w-5 rounded-full border-2 border-[#17131f] bg-[#74dcff] lg:block" />
 
-      <div className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-10 px-4 pb-20 sm:px-6 lg:min-h-[calc(100svh-8rem)] lg:grid-cols-[1.08fr_0.92fr] lg:gap-4 lg:pb-24">
+      <div className="relative z-10 mx-auto grid w-full max-w-5xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
         <motion.div style={{ y: copyY, opacity: copyOpacity }} className="relative z-20 pt-5 lg:pt-0">
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="mb-6 flex flex-wrap items-center gap-2">
             <span className="eyebrow bg-[#ffd93d] text-[#17131f]">
@@ -68,8 +62,8 @@ export default function Hero({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => v
                   <span className="absolute -right-5 -top-6 text-4xl text-[#ff82c8] sticker-text">✦</span>
               </span>
           </h1>
-          <motion.p initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65, duration: 0.65 }} className="mt-7 max-w-lg text-[17px] font-medium leading-relaxed text-[#514a57] sm:text-lg">
-            The private group room for unfiltered chats, unhinged memes, and zero digital leftovers. Make a room, drop the code, and wipe everything when you leave.
+          <motion.p initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65, duration: 0.65 }} className="mt-8 max-w-[590px] text-base font-medium leading-7 text-[#17131f]/65 sm:text-lg sm:leading-8">
+            Private rooms for your people. Drop the memes, videos and 2 a.m. thoughts—then leave without leaving a trace. When everyone’s out, <strong className="font-extrabold text-[#17131f]">the whole chat disappears.</strong>
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.78, duration: 0.65 }} className="mt-7 flex flex-col gap-3 sm:flex-row">
             <button
@@ -90,10 +84,13 @@ export default function Hero({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => v
               <ArrowUpRight size={18} strokeWidth={2.8} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </button>
           </motion.div>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1 }} className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs font-bold text-[#625b68]">
-            <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[#7b4dff]" />No account</span>
-            <span className="flex items-center gap-1.5"><ImageIcon className="h-4 w-4 text-[#7b4dff]" />Media-friendly</span>
-            <span className="flex items-center gap-1.5"><Sparkles className="h-4 w-4 text-[#7b4dff]" />Nothing archived</span>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1 }} className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-[11px] font-bold text-[#17131f]/55">
+            {["No sign-up", "Media-friendly", "Nothing archived"].map((item) => (
+              <span key={item} className="flex items-center gap-1.5">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#17131f] bg-[#ceff4a] text-[#17131f]"><Check size={10} strokeWidth={4} /></span>
+                {item}
+              </span>
+            ))}
           </motion.div>
         </motion.div>
 
