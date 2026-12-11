@@ -136,7 +136,7 @@ export function Features() {
                           <p className="text-[9px] font-extrabold uppercase tracking-wider text-[#625b68]">Joining as</p>
                           <p className="truncate font-display text-sm font-extrabold">mysterious_moth</p>
                         </div>
-                        <span className="rounded-lg border-2 border-[#17131f] bg-[#ceff4a] px-2 py-1 text-[9px] font-extrabold">THAT’S IT ✓</span>
+                        <span className="rounded-lg border-2 border-[#17131f] bg-[#ffd84d] px-2 py-1 text-[9px] font-extrabold">THAT’S IT ✓</span>
                       </motion.div>
                     )}
                     {index === 1 && (
@@ -197,7 +197,7 @@ export function Features() {
                       </div>
                     )}
                     {last && (
-                      <div className="relative mt-4 h-[155px] overflow-hidden rounded-2xl border-2 border-dashed border-white/40 bg-[#7b4dff] p-4">
+                      <div className="relative mt-4 h-[155px] overflow-hidden rounded-2xl border-2 border-dashed border-white/40 bg-[#17131f] p-4">
                         <motion.div
                           animate={reduceMotion ? undefined : { opacity: [1, 1, 0], y: [0, 0, -14], scale: [1, 1, 0.75], rotate: [0, 0, 5] }}
                           transition={{ duration: 4, repeat: Infinity, times: [0, 0.65, 1], ease: "easeInOut" }}
@@ -352,7 +352,7 @@ export function Steps({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => void }) 
             );
           })}
         </div>
-        <Reveal delay={0.25} className="mt-10 flex justify-center"><button type="button" onClick={() => onOpenRoom("create")} className="chunky-button bg-[#dfff57] px-7 py-4 text-base shadow-[6px_6px_0_#17131f] hover:shadow-[2px_2px_0_#17131f]">Okay, make my room<ArrowRight className="h-5 w-5" /></button></Reveal>
+        <Reveal delay={0.25} className="mt-10 flex justify-center"><button type="button" onClick={() => onOpenRoom("create")} className="chunky-button bg-[#17131f] px-7 py-4 text-base text-white shadow-[6px_6px_0_#ceff4a] hover:shadow-[2px_2px_0_#ceff4a]">Okay, make my room<ArrowRight className="h-5 w-5" /></button></Reveal>
       </div>
     </section>
   );
@@ -367,7 +367,7 @@ export function FAQ() {
         <div className="space-y-3">
           {faqs.map((faq, index) => {
             const expanded = open === index;
-            const faqColors = ["bg-[#ffd84d]", "bg-[#74dcff]", "bg-[#ff82c8]", "bg-[#ceff4a]"];
+            const faqColors = ["bg-[#ffd84d]", "bg-[#74dcff]", "bg-[#ff82c8]", "bg-[#ceff4a]", "bg-[#ff8a54]", "bg-[#a98bff]", "bg-[#fff8e7]"];
             return (
               <Reveal key={faq.question} delay={index * 0.04}>
                 <article className={cn("overflow-hidden rounded-2xl border-2 border-[#17131f] transition-colors", expanded ? "bg-[#8b5cf6] text-white shadow-[4px_4px_0_#17131f]" : faqColors[index % faqColors.length])}>
