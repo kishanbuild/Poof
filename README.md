@@ -1,5 +1,12 @@
 # POOF!
 
+[![React](https://img.shields.io/badge/React-19.2-087ea4?style=for-the-badge&logo=react)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org)
+[![Vite](https://img.shields.io/badge/Vite-7.3-646cff?style=for-the-badge&logo=vite)](https://vite.dev)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.1-06b6d4?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com)
+[![PeerJS](https://img.shields.io/badge/PeerJS-WebRTC_1.5-7b4dff?style=for-the-badge)](https://peerjs.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
+
 **Private, temporary group chat rooms. Share messages, photos, memes, GIFs, and videos—then wipe everything when you leave.**
 
 No accounts, no login walls, and no server-side message archive. Rooms run peer-to-peer between browsers using WebRTC (`PeerJS`) with an automatic `BroadcastChannel` fast-path for tabs in the same browser.
@@ -51,6 +58,17 @@ Room codes are generated client-side using `crypto.getRandomValues` from a 32-ch
 
 ### 4. Single-File Production Bundle
 `vite.config.ts` includes `vite-plugin-singlefile`, allowing the production build (`npm run build`) to output a self-contained bundle in `dist/`.
+
+### 5. Connection Flow
+
+```mermaid
+flowchart LR
+  G[Guest Browser] -->|1. Probe| BC[BroadcastChannel]
+  BC -->|Same-browser host found| L[Local Tab Sync]
+  BC -->|No local host| P[PeerJS Signaling]
+  P -->|WebRTC DataConnection| H[Host Browser Star Relay]
+  H -->|Broadcast snapshot / messages / wipe| G
+```
 
 ---
 
