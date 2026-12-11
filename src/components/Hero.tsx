@@ -43,7 +43,7 @@ export default function Hero({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => v
       <div className="pointer-events-none absolute right-[3%] top-[15%] hidden text-5xl text-[#ff82c8] lg:block">✳</div>
       <div className="pointer-events-none absolute bottom-16 left-[46%] hidden h-5 w-5 rounded-full border-2 border-[#17131f] bg-[#74dcff] lg:block" />
 
-      <div className="relative z-10 mx-auto grid w-full max-w-5xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
+      <div className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
         <motion.div style={{ y: copyY, opacity: copyOpacity }} className="relative z-20 pt-5 lg:pt-0">
           <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="mb-6 flex flex-wrap items-center gap-2">
             <span className="eyebrow bg-[#ffd93d] text-[#17131f]">
