@@ -271,7 +271,7 @@ export function MediaShowcase({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => 
               { icon: Link2, title: "From a direct link", copy: "Paste an http(s) media URL and tell POOF whether it is an image, GIF, or video. No mystery embeds.", bg: "bg-[#ffd84d]" },
               { icon: MessageCircle, title: "With the essential caption", copy: "Because the media is only half the story. Add context, send, and let the LOL reactions roll in.", bg: "bg-[#ff82c8]" },
             ].map((item, index) => <Reveal key={item.title} delay={index * 0.1} rotate={index % 2 ? 1 : -1}><div className={cn("mb-4 rounded-2xl border-2 border-[#17131f] p-5 shadow-[4px_4px_0_#17131f]", item.bg)}><item.icon className="h-6 w-6" /><h3 className="mt-3 font-display text-xl font-extrabold tracking-[-0.03em]">{item.title}</h3><p className="mt-2 text-sm font-medium leading-relaxed text-[#17131f]/75">{item.copy}</p></div></Reveal>)}
-            <Reveal delay={0.3}><button type="button" onClick={() => onOpenRoom("create")} className="chunky-button mt-2 w-full justify-between bg-[#7b4dff] px-5 py-4 text-white">Test a media drop<ArrowRight className="h-5 w-5" /></button></Reveal>
+            <Reveal delay={0.3}><button type="button" onClick={() => onOpenRoom("create")} className="chunky-button mt-2 w-full justify-between bg-[#7b4dff] px-5 py-4 text-white shadow-[6px_6px_0_#17131f] hover:shadow-[2px_2px_0_#17131f]">Test a media drop<ArrowRight className="h-5 w-5" /></button></Reveal>
           </div>
         </div>
       </div>
@@ -349,7 +349,7 @@ export function Steps({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => void }) 
             </Reveal>
           ))}
         </div>
-        <Reveal delay={0.25} className="mt-10 flex justify-center"><button type="button" onClick={() => onOpenRoom("create")} className="chunky-button bg-[#dfff57] px-7 py-4 text-base">Okay, make my room<ArrowRight className="h-5 w-5" /></button></Reveal>
+        <Reveal delay={0.25} className="mt-10 flex justify-center"><button type="button" onClick={() => onOpenRoom("create")} className="chunky-button bg-[#dfff57] px-7 py-4 text-base shadow-[6px_6px_0_#17131f] hover:shadow-[2px_2px_0_#17131f]">Okay, make my room<ArrowRight className="h-5 w-5" /></button></Reveal>
       </div>
     </section>
   );
@@ -389,7 +389,7 @@ export function FinalCTA({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => void 
         <Reveal><span className="eyebrow border-white/40 bg-white/10 text-white"><Zap className="h-3.5 w-3.5" />Your next chat has an exit plan</span></Reveal>
         <Reveal delay={0.08}><h2 className="mt-7 font-display text-[clamp(3.4rem,10vw,9rem)] font-extrabold leading-[0.88] tracking-[-0.065em]">Say it.<br /><span className="text-[#dfff57]">Then poof.</span></h2></Reveal>
         <Reveal delay={0.16}><p className="mx-auto mt-8 max-w-xl text-base font-semibold leading-relaxed text-white/75 sm:text-lg">The lore can be legendary without living online forever. Open a room, invite your circle, and leave nothing behind.</p></Reveal>
-        <Reveal delay={0.24}><div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row"><button type="button" onClick={() => onOpenRoom("create")} className="chunky-button justify-center border-white bg-[#dfff57] px-7 py-4 text-base text-[#17131f] shadow-[6px_6px_0_#17131f]">Create a private room<ArrowRight className="h-5 w-5" /></button><button type="button" onClick={() => onOpenRoom("join")} className="chunky-button justify-center border-white bg-transparent px-7 py-4 text-base text-white shadow-[6px_6px_0_#ff78b7]">I have a code</button></div></Reveal>
+        <Reveal delay={0.24}><div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row"><button type="button" onClick={() => onOpenRoom("create")} className="chunky-button justify-center border-white bg-[#dfff57] px-7 py-4 text-base text-[#17131f] shadow-[6px_6px_0_#17131f] hover:shadow-[2px_2px_0_#17131f]">Create a private room<ArrowRight className="h-5 w-5" /></button><button type="button" onClick={() => onOpenRoom("join")} className="chunky-button justify-center border-white bg-transparent px-7 py-4 text-base text-white shadow-[6px_6px_0_#ff78b7] hover:shadow-[2px_2px_0_#ff78b7]">I have a code</button></div></Reveal>
         <Reveal delay={0.3}><p className="mt-6 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-white/55">No download · No account · No chat history</p></Reveal>
       </div>
     </section>

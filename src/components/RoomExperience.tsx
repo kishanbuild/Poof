@@ -272,7 +272,7 @@ function Launcher({
               )}
             </AnimatePresence>
             {formError && <motion.p initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} role="alert" className="rounded-xl border-2 border-[#d84545] bg-[#fff0ee] p-3 text-sm font-semibold text-[#9f2828]">{formError}</motion.p>}
-            <button type="submit" className="chunky-button group w-full justify-between bg-[#dfff57] px-6 py-4 text-base">
+            <button type="submit" className="chunky-button group w-full justify-between bg-[#dfff57] px-6 py-4 text-base shadow-[6px_6px_0_#17131f] hover:shadow-[2px_2px_0_#17131f]">
               {mode === "create" ? "Create my private room" : "Enter the room"}
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </button>
@@ -309,8 +309,8 @@ function EndScreen({ error, reason, onRetry, onClose }: { error?: string; reason
         <h1 className="mt-4 font-display text-[clamp(4.5rem,12vw,9rem)] font-extrabold leading-[0.88] tracking-[-0.065em]">{error ? "BRB?" : "Poof!"}</h1>
         <p className="mx-auto mt-6 max-w-lg text-base font-semibold leading-relaxed sm:text-lg">{error || reason}</p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <button type="button" onClick={onRetry} className="chunky-button justify-center bg-[#7b4dff] px-6 py-4 text-[15px] text-white shadow-[5px_5px_0_#17131f]">{error ? "Try again" : "Start fresh"}<ArrowRight className="h-5 w-5" /></button>
-          <button type="button" onClick={onClose} className="chunky-button justify-center bg-white px-6 py-4 text-[15px] shadow-[5px_5px_0_#17131f]">Back to the site</button>
+          <button type="button" onClick={onRetry} className="chunky-button justify-center bg-[#7b4dff] px-6 py-4 text-[15px] text-white shadow-[6px_6px_0_#17131f] hover:shadow-[2px_2px_0_#17131f]">{error ? "Try again" : "Start fresh"}<ArrowRight className="h-5 w-5" /></button>
+          <button type="button" onClick={onClose} className="chunky-button justify-center bg-white px-6 py-4 text-[15px] shadow-[6px_6px_0_#17131f] hover:bg-[#ffd84d] hover:shadow-[2px_2px_0_#17131f]">Back to the site</button>
         </div>
         {!error && <p className="mt-6 font-mono text-xs uppercase tracking-wider">Not cached. Not saved. Not our business.</p>}
       </motion.div>

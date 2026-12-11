@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowDown, ArrowRight, Image as ImageIcon, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Image as ImageIcon, Plus, ShieldCheck, Sparkles } from "lucide-react";
 import type { RoomMode } from "../lib/roomTypes";
 import ChatMock from "./ChatMock";
 
@@ -72,11 +72,22 @@ export default function Hero({ onOpenRoom }: { onOpenRoom: (mode: RoomMode) => v
             The private group room for unfiltered chats, unhinged memes, and zero digital leftovers. Make a room, drop the code, and wipe everything when you leave.
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.78, duration: 0.65 }} className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <button type="button" onClick={() => onOpenRoom("create")} className="chunky-button group justify-center bg-[#17131f] px-6 py-4 text-[15px] text-white shadow-[5px_5px_0_#7b4dff] hover:shadow-[7px_7px_0_#7b4dff]">
-              Start a secret room<ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+            <button
+              type="button"
+              onClick={() => onOpenRoom("create")}
+              className="group flex items-center justify-center gap-2 rounded-2xl border-2 border-[#17131f] bg-[#17131f] px-6 py-4 font-display text-base font-extrabold text-white shadow-[6px_6px_0_#8b5cf6] transition-all hover:translate-x-1 hover:translate-y-1 hover:shadow-[2px_2px_0_#8b5cf6]"
+            >
+              <Plus size={20} strokeWidth={3} />
+              Start a secret room
+              <ArrowRight size={18} strokeWidth={2.8} className="transition-transform group-hover:translate-x-1" />
             </button>
-            <button type="button" onClick={() => onOpenRoom("join")} className="chunky-button justify-center bg-white px-6 py-4 text-[15px]">
+            <button
+              type="button"
+              onClick={() => onOpenRoom("join")}
+              className="group flex items-center justify-center gap-2 rounded-2xl border-2 border-[#17131f] bg-white px-6 py-4 font-display text-base font-extrabold shadow-[6px_6px_0_#17131f] transition-all hover:translate-x-1 hover:translate-y-1 hover:bg-[#ffd84d] hover:shadow-[2px_2px_0_#17131f]"
+            >
               Join with a code
+              <ArrowUpRight size={18} strokeWidth={2.8} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </button>
           </motion.div>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1 }} className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs font-bold text-[#625b68]">
