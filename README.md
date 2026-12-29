@@ -4,16 +4,18 @@
 
 # POOF!
 
-[![React](https://img.shields.io/badge/React-19.2-087ea4?style=for-the-badge&logo=react)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org)
-[![Vite](https://img.shields.io/badge/Vite-7.3-646cff?style=for-the-badge&logo=vite)](https://vite.dev)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.1-06b6d4?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com)
-[![PeerJS](https://img.shields.io/badge/PeerJS-WebRTC_1.5-7b4dff?style=for-the-badge)](https://peerjs.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
+[![React 19.2](https://img.shields.io/badge/React-19.2-087ea4?style=flat-square&logo=react)](https://react.dev)
+[![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript)](https://www.typescriptlang.org)
+[![Vite 7.3](https://img.shields.io/badge/Vite-7.3-646cff?style=flat-square&logo=vite)](https://vite.dev)
+[![Tailwind CSS 4.1](https://img.shields.io/badge/Tailwind_CSS-4.1-06b6d4?style=flat-square&logo=tailwindcss)](https://tailwindcss.com)
+[![PeerJS 1.5](https://img.shields.io/badge/PeerJS-WebRTC_1.5.5-7b4dff?style=flat-square)](https://peerjs.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](LICENSE)
 
-**Private, temporary group chat rooms. Share messages, photos, memes, GIFs, and videos—then wipe everything when you leave.**
+**Private, disposable group chat rooms. Share text, photos, GIFs, and videos peer-to-peer — zero accounts, zero app backend, zero database.**
 
-No accounts, no login walls, and no server-side message archive. Rooms run peer-to-peer between browsers using WebRTC (`PeerJS`) with an automatic `BroadcastChannel` fast-path for tabs in the same browser.
+Rooms live strictly in active browser memory. Same-origin tabs discover each other via `BroadcastChannel` (750 ms probe); cross-device peers join a host-relayed **PeerJS WebRTC DataChannel** star topology.
+
+[Live Demo](https://poof-chat.vercel.app/) · [Architecture](#architecture--wire-protocol) · [Security & Limitations](#security-privacy--engineering-limitations) · [Getting Started](#getting-started)
 
 ---
 
@@ -35,91 +37,116 @@ No accounts, no login walls, and no server-side message archive. Rooms run peer-
 
 ---
 
-## Features
+## Core Capabilities
 
-- **Zero Sign-Up:** Pick a display name (or join anonymously) and create or join a room with a 6-character code (`XXX-XXX`).
-- **Ephemeral P2P Messaging:** Messages travel directly between connected browsers over WebRTC `DataConnection`s—never stored in a database.
-- **Media Drops:** Share images (`JPG`, `PNG`, `WEBP`), animated `GIF`s, and short videos (`MP4`, `WEBM`) via local file upload (up to 2 MB) or direct `http(s)` URLs with preview before sending.
-- **Live Room State:** Real-time member roster (capped at **8 members**), live typing indicators, and message reactions (`LOL`, `WOW`, `+1`).
-- **One-Tap Wipe:** Leaving or triggering a wipe clears all in-memory messages, revokes uploaded `blob:` object URLs, and notifies all peers to close the room.
-- **4 Room Vibes:** Customize room accent themes (`lime`, `pink`, `blue`, `orange`).
+- **Zero Sign-Up Room Codes**: 6-character `XXX-XXX` codes sampled with `crypto.getRandomValues` from an unambiguous 32-character alphabet (excludes `I`, `O`, `0`, `1`). Zero modulo bias (`256 % 32 === 0`), `32⁶ = 1,073,741,824` (30-bit) room space.
+- **Hybrid Browser Sync**: Probes same-origin tabs via `BroadcastChannel` (`poof-live-${code}`) for `750 ms` before connecting cross-device over PeerJS WebRTC (`14 s` join timeout).
+- **Ephemeral Media Drops**: Accepts any `image/*` or `video/*` upload up to **`2 MB`** (UI-enforced) or validated `http(s)` links with inline preview. Binary `Blob` payloads travel over the wire with sender-local `blob:` URLs stripped first.
+- **Live Room State**: Roster capped at **`8` total members** (1 host + up to 7 guests), **`120`-message** rolling buffer, live typing indicators, and `LOL` / `WOW` / `+1` reactions.
+- **Confirmed Wipe (`alertdialog`)**: Exiting or wiping broadcasts `{ type: "wipe" }`, flushes open connections, delays `peer.destroy()` by `1,500 ms` so the wipe packet clears, revokes all `blob:` object URLs, and wipes everyone's active copy.
+- **4 Room Vibes**: `lime` (*Loud lime* `#dfff57`), `pink` (*Hot gossip* `#ff78b7`), `blue` (*Lowkey blue* `#82d9ff`), and `orange` (*Chaos orange* `#ff8a54`).
+
+---
+
+## Architecture & Wire Protocol
+
+<p align="center">
+  <img src="public/architecture.png" alt="POOF! Hybrid BroadcastChannel and PeerJS WebRTC Star-Relay Architecture" width="100%" />
+</p>
+
+```mermaid
+flowchart LR
+  subgraph Identity["01 · Identity & Local Tab"]
+    CODE["crypto.getRandomValues\n32-char CODE_ALPHABET (0 bias)\npoof-room-v1-<lowercase>"]
+    BC["BroadcastChannel\npoof-live-<UPPERCODE>\n750 ms probe"]
+  end
+
+  subgraph Signaling["02 · Third-Party WebRTC Infra (PeerJS 1.5.5 defaults)"]
+    BROKER["Signaling Broker\n0.peerjs.com:443 (WSS)"]
+    ICE["STUN: stun.l.google.com:19302\nTURN: {eu,us}-0.turn.peerjs.com:3478"]
+  end
+
+  subgraph Relay["03 · Host-Relayed Star Topology"]
+    HOST["Host Tab (Single Room Authority)\nbroadcast() -> BC + PeerJS DataConnections\nMAX_MEMBERS = 8 (1 + 7 guests)"]
+    GUEST["Guest Browser(s)\n14s join timeout · DTLS hop-by-hop"]
+  end
+
+  subgraph Mem["04 · Memory Hygiene & Bundle"]
+    HYG["toWireMessage() strips blob:\nMAX_MESSAGES = 120\nrevokeMessageMedia() on evict/wipe/unmount"]
+    DIST["vite-plugin-singlefile\n628 KB dist/index.html"]
+  end
+
+  CODE --> BC
+  BC -->|"Same-origin host found"| HOST
+  BC -->|"Timeout (750 ms)"| BROKER
+  BROKER --> ICE --> HOST
+  GUEST <-->|"9-event WirePayload (reliable: true)"| HOST
+  HOST --> HYG
+```
+
+### All 9 `WirePayload` Events (`src/lib/roomTypes.ts`)
+
+| Event `type` | Transport | Purpose |
+| --- | --- | --- |
+| `probe` | `BroadcastChannel` only | Discovers an existing host tab in the same browser origin |
+| `snapshot` | Host → Joining Peer | Full room code, name, vibe, roster, and buffered messages (`<= 120`) |
+| `roster` | Host → All | Updated member list after join/leave |
+| `message` | Bidirectional via Host | Text (`<= 1200` chars) or media (`http(s)` URL or binary `Blob`) |
+| `typing` | Bidirectional via Host | Active typing state per display name (`<= 20` chars) |
+| `reaction` | Guest → Host | Toggle request (`"LOL" \| "WOW" \| "+1"`) for a `messageId` |
+| `reaction-update` | Host → All | Authoritative reaction counts broadcast after toggle |
+| `reject` | Host → Joining Peer | Refuses join when room exceeds `MAX_MEMBERS = 8` |
+| `wipe` | Any → Host → All | Erases room messages/media and tears down transport |
+
+### Memory & Lifecycle Hygiene (`src/hooks/usePoofRoom.ts`)
+- **`toWireMessage()`** strips sender-local `blob:` URLs before serializing uploads over WebRTC/BC; recipients mint fresh object URLs locally from the received `Blob`.
+- **`revokeMessageMedia()`** calls `URL.revokeObjectURL()` on 120-message eviction, snapshot replacement, wipe, host disconnect, error, cancel, and hook unmount.
+- **Zero persistence**: No `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`, `fetch`, `innerHTML`, or `dangerouslySetInnerHTML` anywhere in `src/`.
+
+### Single-File Portable Bundle
+`vite.config.ts` bundles all JS/CSS via `vite-plugin-singlefile` `2.3.0` into a self-contained **`dist/index.html` (`628 KB`)**; static media from `public/` is copied alongside it.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
+| Layer | Exact Version |
 | --- | --- |
-| Framework | React `19.2.6`, TypeScript `5.9.3` |
-| Build Tool | Vite `7.3.7` + `vite-plugin-singlefile` `2.3.0` |
-| Styling | Tailwind CSS `4.1.17` (`@tailwindcss/vite`) |
-| Typography | `Bricolage Grotesque` (display) & `Space Grotesk` (body), `DM Mono`, `Caveat` |
-| Animations | Framer Motion `15.0.2` |
-| P2P Transport | PeerJS `1.5.5` (WebRTC DataChannels) + `BroadcastChannel` API |
-| Icons | Lucide React `1.90.0` |
-| Utilities | `clsx`, `tailwind-merge` |
-
----
-
-## Architecture & Technical Details
-
-### 1. Room Code Generation
-Room codes are generated client-side using `crypto.getRandomValues` from a 32-character unambiguous alphabet (`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, excluding `I`, `O`, `0`, `1`):
-- 6 characters (formatted as `XXX-XXX` in the UI).
-- Host registers a deterministic PeerJS ID derived from the room code (`peerIdForRoom(code)`).
-
-### 2. Connection & Transport (`src/hooks/usePoofRoom.ts`)
-- **Same-Browser Fast Path (`BroadcastChannel`):** When joining a room, the client first probes a local `BroadcastChannel` for an active host tab in the same browser. If found, messages and state sync locally without waiting for WebRTC signaling.
-- **Cross-Device P2P (`PeerJS`):** If no local host responds, the guest connects to the host's PeerJS ID over WebRTC `DataConnection` in a host-relayed star topology.
-- **Wire Protocol (`src/lib/roomTypes.ts`):** Typed `WirePayload` envelopes (`probe`, `snapshot`, `roster`, `message`, `typing`, `reaction`, `reaction-update`, `reject`, `wipe`).
-
-### 3. Limits & Memory Management
-- **Max Room Capacity:** `MAX_MEMBERS = 8`
-- **In-Memory Message Buffer:** `MAX_MESSAGES = 120`
-- **Media Uploads:** Binary `Blob` data is sent over the wire with `url` stripped (`toWireMessage`), recreated as local `blob:` URLs on recipients, and explicitly cleaned up via `URL.revokeObjectURL` (`revokeMessageMedia`) when the room wipes or unmounts.
-
-### 4. Single-File Production Bundle
-`vite.config.ts` includes `vite-plugin-singlefile`, allowing the production build (`npm run build`) to output a self-contained bundle in `dist/`.
-
-### 5. Connection Flow
-
-```mermaid
-flowchart LR
-  G[Guest Browser] -->|1. Probe| BC[BroadcastChannel]
-  BC -->|Same-browser host found| L[Local Tab Sync]
-  BC -->|No local host| P[PeerJS Signaling]
-  P -->|WebRTC DataConnection| H[Host Browser Star Relay]
-  H -->|Broadcast snapshot / messages / wipe| G
-```
+| UI & Runtime | `react` `19.2.6`, `react-dom` `19.2.6`, `typescript` `5.9.3` |
+| Build & Styling | `vite` `7.3.7`, `vite-plugin-singlefile` `2.3.0`, `tailwindcss` `4.1.17` |
+| Motion & Icons | `framer-motion` `15.0.2`, `lucide-react` `1.90.0` |
+| Transport | `peerjs` `1.5.5` (WebRTC DataChannels) + native `BroadcastChannel` |
+| Utilities | `clsx` `2.1.1`, `tailwind-merge` `3.4.0` |
+| Deployment | Vercel static Vite preset (`vercel.json`) |
 
 ---
 
 ## Project Structure
 
 ```text
-├── index.html                  # HTML entry point & Google Fonts
-├── package.json                # Dependencies & scripts
-├── tsconfig.json               # TypeScript configuration
-├── vite.config.ts              # Vite + Tailwind v4 + SingleFile config
+├── index.html                  # HTML entry & Google Fonts
+├── package.json                # Package scripts (dev / build / preview)
+├── tsconfig.json               # TypeScript config (noUnusedLocals: true)
+├── vite.config.ts              # Vite + Tailwind v4 + vite-plugin-singlefile
+├── vercel.json                 # Static Vite deployment config
+├── LICENSE                     # MIT license
+├── public/                     # Logos, screenshots, showcase.png, architecture.png
 └── src/
-    ├── App.tsx                 # Root app switching between landing & active room
-    ├── main.tsx                # React 19 entry point
-    ├── index.css               # Global styles, theme tokens & animations
-    ├── data.ts                 # Landing page copy, features, use cases & FAQs
+    ├── App.tsx                 # Root MotionConfig + landing/room switcher
+    ├── main.tsx                # React 19 mount
+    ├── index.css               # Tailwind v4 theme tokens & animations
+    ├── data.ts                 # Landing copy, use cases & FAQs
     ├── hooks/
-    │   └── usePoofRoom.ts      # PeerJS + BroadcastChannel room state & lifecycle
+    │   └── usePoofRoom.ts      # Hybrid BroadcastChannel + PeerJS host-relay state machine
     ├── lib/
-    │   └── roomTypes.ts        # Room state, wire protocol & code utilities
+    │   └── roomTypes.ts        # 32-char CSPRNG room codes, peerIdForRoom, 9 WirePayload types
     ├── utils/
-    │   └── cn.ts               # clsx + tailwind-merge helper
+    │   └── cn.ts               # clsx + tailwind-merge
     └── components/
-        ├── Brand.tsx           # POOF! mark, logo & scribble SVG assets
-        ├── SiteHeader.tsx      # Floating pill navigation bar
-        ├── Hero.tsx            # Landing hero section
-        ├── ChatMock.tsx        # Animated live chat preview widget
-        ├── VanishScene.tsx     # Scroll-driven disappearing chat showcase
+        ├── Brand.tsx, SiteHeader.tsx, Hero.tsx, ChatMock.tsx
+        ├── VanishScene.tsx     # Scroll-driven vanishing message sequence (reduced-motion safe)
         ├── Sections.tsx        # Bento features, media tabs, privacy, steps & FAQ
-        └── RoomExperience.tsx  # Room create/join launcher & live chat UI
+        └── RoomExperience.tsx  # Launcher, 4 vibes, media modal, confirm-wipe alertdialog
 ```
 
 ---
@@ -127,47 +154,33 @@ flowchart LR
 ## Getting Started
 
 ### Prerequisites
-- **Node.js** 18+ and **npm**
-
-### Installation & Development
+- **Node.js** `^20.19.0 || >=22.12.0` (required by Vite `7.3.7`) and `npm`
 
 ```bash
-# Install dependencies
 npm install
-
-# Start local dev server
-npm run dev
+npm run dev      # Local dev server
+npm run build    # Produces self-contained dist/index.html (628 KB) + public assets
+npm run preview  # Serve dist/ locally
 ```
 
-### Production Build
-
-```bash
-# Build production bundle
-npm run build
-
-# Preview production build locally
-npm run preview
-```
+*(Note: `package.json` currently defines `dev`, `build`, and `preview` only — no automated test runner, linter, or `tsc --noEmit` step in `build`.)*
 
 ---
 
-## Privacy & Limitations
+## Security, Privacy & Engineering Limitations
 
-- **Signaling Metadata:** Public PeerJS signaling infrastructure sees connection metadata (room peer IDs/IP handshake) to establish WebRTC connections, not chat contents.
-- **Direct Peer Visibility:** WebRTC peer-to-peer connections can expose network information (such as IP addresses) to other participants in the room. Only share room codes with people you trust.
-- **Client-Side Copies:** Wiping a room clears POOF!'s live session state, but cannot prevent or undo screenshots, screen recordings, or manual downloads made by participants.
+Documented honestly so reviewers know the exact trust model:
+
+1. **DTLS hop-by-hop (not app-layer E2EE)**: DataChannels are encrypted between each guest and the host via WebRTC DTLS, **but the host tab relays and sees plaintext messages and media**. There is no room-wide key agreement beyond DTLS.
+2. **Zero *app* servers, not zero network infra**: POOF! operates no database or custom API server, **but** cross-device WebRTC relies on PeerJS `1.5.5` defaults: signaling broker `0.peerjs.com:443`, STUN `stun.l.google.com:19302`, and TURN `turn:{eu,us}-0.turn.peerjs.com:3478` (seeing peer IDs/IPs/handshake metadata, not chat contents).
+3. **Peer IP exposure & external media**: WebRTC ICE exposes participant IP addresses to room peers; external `http(s)` media renders without `referrerPolicy="no-referrer"`.
+4. **Host single point of failure**: If the host tab sleeps, disconnects, or crashes, the room terminates immediately and guests wipe their local state (no host migration or `peer.reconnect()`).
+5. **Relayed payload trust gaps (`hostReceive`)**: URL `http(s)` validation and the `2 MB` upload limit are enforced in the sender UI only — `hostReceive()` trusts incoming `message` objects without re-validating `media.url`, `media.data` size, `message.id` collisions, or `BroadcastChannel` sender membership. Any guest can also trigger `wipe`.
+6. **Transport & UI edge cases**: `BroadcastChannel` `reject` during the 750 ms probe falls back to PeerJS instead of failing fast; crashed same-browser tabs linger in the roster; binary deserialization checks `instanceof Blob` only (not `ArrayBuffer`/`Uint8Array`); late-join snapshots re-send all up to 120 messages including binary Blobs synchronously; `<aside>` roster is hidden on `<1024px`.
+7. **Repo hygiene**: No automated tests/CI, duplicate Google Font loading (`index.html` + `src/index.css`), minor unused code (`MaskedLine`, `accentMap`, `Zap`), missing CSP headers in `vercel.json`, and placeholder `[2024] [POOF!]` in `LICENSE`.
 
 ---
 
 ## Built By
 
-**Built by Kishan Patel**
-
-[![Follow on X](https://img.shields.io/badge/Follow_on_X-@kishanbuild-17131f?style=for-the-badge&logo=x)](https://x.com/kishanbuild)
-[![GitHub](https://img.shields.io/badge/GitHub-kishanbuild-7b4dff?style=for-the-badge&logo=github)](https://github.com/kishanbuild/)
-
----
-
-## License
-
-MIT — see [LICENSE](./LICENSE) for details.
+**Kishan Patel** · [GitHub (@kishanbuild)](https://github.com/kishanbuild/) · [X (@kishanbuild)](https://x.com/kishanbuild) · [MIT License](LICENSE)
